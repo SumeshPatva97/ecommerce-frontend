@@ -28,8 +28,11 @@ Not built yet (roadmap milestones in brackets):
 - CMS pages, writing a review, sitemap, pre-rendering for search engines (SF-6)
 - Search suggestions while typing, brand pages, size guide, newsletter, WhatsApp button
 
-Checked so far: type check, lint, unit and page tests against a mocked API, and a production
-build. **Not yet checked:** the application in a browser against the running API.
+Checked so far: type check, lint, unit and page tests against a mocked API, a production build,
+and on 2026-12-23 a local run in headless Chrome against the running API with the demo catalogue
+(filters, sort, price range, search, pincode check, product page, 404 pages, phone layout at
+390 px). Not yet checked: real product images, more than one page of products, a product with
+variants, other browsers, accessibility and performance measurements.
 
 ## Run it
 

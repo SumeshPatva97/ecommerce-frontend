@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import { RootLayout } from './layouts/RootLayout';
+import { PageLoading } from './pages/PageLoading';
 import { RouteErrorPage } from './pages/RouteErrorPage';
 
 /**
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
+    hydrateFallbackElement: <PageLoading />,
     children: [
       {
         errorElement: <RouteErrorPage />,
