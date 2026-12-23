@@ -1,0 +1,4 @@
+# Development default: nothing is indexable. The production file is environment-specific
+# (SEO_RENDERING_STRATEGY.md §10) and is not written yet.
+User-agent: *
+Disallow: /
