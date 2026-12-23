@@ -20,6 +20,28 @@ export const qk = {
     reviews: (slug: string, page: number) => ['products', 'reviews', slug, page] as const,
   },
   serviceability: (pincode: string) => ['shipping', 'serviceability', pincode] as const,
+  /** One customer's own data. The roots `me`, `cart`, `wishlist`, `orders` and `checkout` are
+   *  dropped from the cache when the session ends (`features/auth/session.ts`). */
+  me: {
+    profile: () => ['me', 'profile'] as const,
+    addresses: () => ['me', 'addresses'] as const,
+    sessions: () => ['me', 'sessions'] as const,
+    preferences: () => ['me', 'preferences'] as const,
+  },
+  cart: () => ['cart'] as const,
+  wishlist: () => ['wishlist'] as const,
+  orders: {
+    all: () => ['orders'] as const,
+    list: (page: number, limit: number) => ['orders', 'list', page, limit] as const,
+    detail: (orderNumber: string) => ['orders', 'detail', orderNumber] as const,
+    tracking: (orderNumber: string) => ['orders', 'tracking', orderNumber] as const,
+  },
+  checkout: {
+    methods: (pincode: string, cartValue: string | undefined) =>
+      ['checkout', 'methods', pincode, cartValue ?? ''] as const,
+    summary: (request: object, cartVersion: string) =>
+      ['checkout', 'summary', request, cartVersion] as const,
+  },
 };
 
 /**

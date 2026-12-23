@@ -138,7 +138,7 @@ describe('home page and shell', () => {
   });
 
   it('answers an unknown URL with the 404 page and links back', async () => {
-    renderApp('/cart');
+    renderApp('/no-such-page');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
     ).toBeInTheDocument();

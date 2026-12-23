@@ -1,119 +1,123 @@
-import { env } from '@/config/env';
-import type { ErrorEnvelope, SuccessEnvelope } from '@/types/api';
-
-import { ApiError, BAD_RESPONSE, NETWORK_ERROR, TIMEOUT } from './errors';
+import { ApiError, BAD_RESPONSE, NETWORK_ERROR, TIMEOUT, isApiError } from './errors';
+import { refreshSession } from './refresh';
 import { tokenStore } from './tokenStore';
+import {
+  buildUrl,
+  isAuthPath,
+  rawRequest,
+  type ApiResult,
+  type HttpMethod,
+  type RequestOptions,
+} from './transport';
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+export { buildUrl, type ApiResult, type RequestOptions };
 
-export type QueryValue = string | number | boolean | null | undefined;
-
-export type RequestOptions = {
-  params?: Record<string, QueryValue>;
-  body?: unknown;
-  signal?: AbortSignal;
-  timeoutMs?: number;
-  idempotencyKey?: string;
-};
-
-export type ApiResult<T, M> = { data: T; meta: M | undefined };
-
-/** Absolute request URL; empty, null and undefined parameters are left out. */
-export function buildUrl(path: string, params?: Record<string, QueryValue>): string {
-  const url = new URL(`${env.apiBaseUrl}${path}`, window.location.origin);
-  for (const [key, value] of Object.entries(params ?? {})) {
-    if (value === null || value === undefined || value === '') continue;
-    url.searchParams.set(key, String(value));
-  }
-  return url.toString();
-}
-
-function isEnvelope(value: unknown): value is SuccessEnvelope<unknown> | ErrorEnvelope {
-  return typeof value === 'object' && value !== null && 'success' in value;
+/**
+ * Rule 1 of FRONTEND_STRUCTURE.md §11.3: only a 401 may lead to a refresh — `TOKEN_EXPIRED`, or
+ * `UNAUTHENTICATED` when a token was actually sent. The auth endpoints themselves never do (a
+ * wrong password is also a 401), and a 403 never does.
+ */
+function mayRefresh(
+  error: unknown,
+  path: string,
+  sentToken: string | null,
+  credentialCheck = false,
+): boolean {
+  if (!isApiError(error) || error.status !== 401 || isAuthPath(path)) return false;
+  if (error.code === 'TOKEN_EXPIRED') return true;
+  return error.code === 'UNAUTHENTICATED' && sentToken !== null && !credentialCheck;
 }
 
 /**
- * The one place that talks HTTP (FRONTEND_STRUCTURE.md §11.1): builds the URL, sends the client
- * headers, enforces a timeout, unwraps the envelope and turns every failure into an `ApiError`
- * that carries the request id for support. Token refresh on 401 belongs to milestone SF-2.
+ * A request with the session kept alive: when the access token has expired, the session is
+ * refreshed once (shared by every request that hit the same wall) and the request is repeated
+ * exactly once. If the refresh fails, the caller gets the original 401.
  */
 export async function apiRequest<T, M = unknown>(
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  method: HttpMethod,
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiResult<T, M>> {
-  const requestId = crypto.randomUUID();
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    'X-Client': 'storefront',
-    'X-Request-Id': requestId,
-  };
-  const token = tokenStore.get();
-  if (token !== null) headers.Authorization = `Bearer ${token}`;
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (options.idempotencyKey !== undefined) headers['Idempotency-Key'] = options.idempotencyKey;
-
-  const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  const onCallerAbort = (): void => controller.abort();
-  if (options.signal?.aborted) controller.abort();
-  options.signal?.addEventListener('abort', onCallerAbort, { once: true });
-
-  let response: Response;
+  const sentToken = tokenStore.get();
   try {
-    response = await fetch(buildUrl(path, options.params), {
-      method,
-      headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: controller.signal,
-      // The refresh cookie is scoped to the auth paths; only those requests carry credentials.
-      credentials: path.startsWith('/auth') ? 'include' : 'omit',
-    });
+    return await rawRequest<T, M>(method, path, options);
   } catch (error) {
-    // The caller cancelled (a query was superseded): hand the abort back untouched.
-    if (options.signal?.aborted && !timedOut) throw error;
-    throw new ApiError(
-      timedOut
-        ? { status: 0, code: TIMEOUT, message: 'The request took too long.', requestId }
-        : { status: 0, code: NETWORK_ERROR, message: 'Could not reach the server.', requestId },
-    );
-  } finally {
-    clearTimeout(timer);
-    options.signal?.removeEventListener('abort', onCallerAbort);
+    if (!mayRefresh(error, path, sentToken, options.credentialCheck)) throw error;
+    // Another request may already have brought a new token: then repeating is enough.
+    if (tokenStore.get() === sentToken) {
+      try {
+        await refreshSession();
+      } catch {
+        throw error;
+      }
+    }
+    return rawRequest<T, M>(method, path, options);
   }
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = undefined;
-  }
-
-  if (isEnvelope(payload) && payload.success === false) {
-    throw new ApiError({
-      status: response.status,
-      code: payload.error.code,
-      message: payload.error.message,
-      details: payload.error.details,
-      requestId: payload.requestId,
-    });
-  }
-  if (!response.ok || !isEnvelope(payload) || payload.success !== true) {
-    throw new ApiError({
-      status: response.status,
-      code: BAD_RESPONSE,
-      message: 'The server sent an unexpected answer.',
-      requestId: response.headers.get('x-request-id') ?? requestId,
-    });
-  }
-  return { data: payload.data as T, meta: payload.meta as M | undefined };
 }
 
+type BodyOptions = Omit<RequestOptions, 'body'>;
+
 export const api = {
-  get: <T, M = unknown>(path: string, options?: Omit<RequestOptions, 'body'>) =>
+  get: <T, M = unknown>(path: string, options?: BodyOptions) =>
     apiRequest<T, M>('GET', path, options),
+  post: <T, M = unknown>(path: string, body?: unknown, options?: BodyOptions) =>
+    apiRequest<T, M>('POST', path, { ...options, body }),
+  patch: <T, M = unknown>(path: string, body?: unknown, options?: BodyOptions) =>
+    apiRequest<T, M>('PATCH', path, { ...options, body }),
+  delete: <T, M = unknown>(path: string, options?: BodyOptions) =>
+    apiRequest<T, M>('DELETE', path, options),
 };
+
+/**
+ * A file from the API (an invoice PDF): same headers and the same one-time refresh, but the
+ * answer is binary. An error answer is still the JSON envelope.
+ */
+export async function apiDownload(path: string, timeoutMs = 60_000): Promise<Blob> {
+  const attempt = async (): Promise<Response> => {
+    const requestId = crypto.randomUUID();
+    const headers: Record<string, string> = { 'X-Client': 'storefront', 'X-Request-Id': requestId };
+    const token = tokenStore.get();
+    if (token !== null) headers.Authorization = `Bearer ${token}`;
+    try {
+      return await fetch(buildUrl(path), {
+        headers,
+        credentials: 'omit',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+      throw new ApiError(
+        timedOut
+          ? { status: 0, code: TIMEOUT, message: 'The download took too long.', requestId }
+          : { status: 0, code: NETWORK_ERROR, message: 'Could not reach the server.', requestId },
+      );
+    }
+  };
+  const toError = async (response: Response): Promise<ApiError> => {
+    const body = (await response.json().catch(() => undefined)) as
+      { error?: { code?: string; message?: string }; requestId?: string } | undefined;
+    return new ApiError({
+      status: response.status,
+      code: body?.error?.code ?? BAD_RESPONSE,
+      message: body?.error?.message ?? 'The file could not be downloaded.',
+      requestId: body?.requestId ?? response.headers.get('x-request-id'),
+    });
+  };
+
+  const sentToken = tokenStore.get();
+  let response = await attempt();
+  if (response.status === 401 && sentToken !== null) {
+    const error = await toError(response);
+    if (!mayRefresh(error, path, sentToken)) throw error;
+    if (tokenStore.get() === sentToken) {
+      try {
+        await refreshSession();
+      } catch {
+        throw error;
+      }
+    }
+    response = await attempt();
+  }
+  if (!response.ok) throw await toError(response);
+  return response.blob();
+}

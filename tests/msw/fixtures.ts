@@ -31,6 +31,10 @@ export function pageMeta(page: number, limit: number, totalItems: number, extra:
   };
 }
 
+/** Variant ids are UUIDs in the API; the guest cart refuses anything else it finds in storage. */
+export const VARIANT_1 = '11111111-1111-4111-8111-111111111111';
+export const VARIANT_2 = '22222222-2222-4222-8222-222222222222';
+
 export function card(overrides: Partial<ProductCardDto> = {}): ProductCardDto {
   return {
     id: 'p-1',
@@ -54,7 +58,7 @@ export function card(overrides: Partial<ProductCardDto> = {}): ProductCardDto {
     badges: [],
     rating: { average: '0.00', count: 0 },
     swatches: [],
-    defaultVariantId: 'v-1',
+    defaultVariantId: VARIANT_1,
     ...overrides,
   };
 }
@@ -207,7 +211,7 @@ export const simpleProduct: ProductDetail = {
   attributeAxes: [],
   variants: [
     {
-      id: 'v-1',
+      id: VARIANT_1,
       sku: 'DEMO-JHU-001',
       name: 'Default',
       options: {},
@@ -223,7 +227,7 @@ export const simpleProduct: ProductDetail = {
   ],
   unavailableCombinations: [],
   images: [],
-  selectedVariantId: 'v-1',
+  selectedVariantId: VARIANT_1,
   rating: { average: '0.00', count: 0, distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } },
   pricesIncludeTax: true,
   legal: {
@@ -308,3 +312,33 @@ export const variableProduct: ProductDetail = {
   selectedVariantId: 'v-gs',
   seo: { title: 'Meenakari Ring', description: null, canonicalPath: '/products/meenakari-ring' },
 };
+
+/** `GET /products?variantIds=`: what the catalogue says about the variants in a guest cart. */
+export const variantCatalogue = [
+  {
+    ...card(),
+    matchedVariants: [
+      {
+        variantId: VARIANT_1,
+        sku: 'DEMO-JHU-001',
+        variantName: 'Default',
+        mrp: '2499.00',
+        unitPrice: '2249.00',
+        availability: { status: 'IN_STOCK', maxPurchasable: 5 },
+      },
+    ],
+  },
+  {
+    ...card({ id: 'p-2', slug: 'temple-coin-necklace', name: 'Temple Coin Necklace' }),
+    matchedVariants: [
+      {
+        variantId: VARIANT_2,
+        sku: 'DEMO-NEC-002',
+        variantName: 'Default',
+        mrp: '1099.00',
+        unitPrice: '1099.00',
+        availability: { status: 'LOW_STOCK', maxPurchasable: 2 },
+      },
+    ],
+  },
+];

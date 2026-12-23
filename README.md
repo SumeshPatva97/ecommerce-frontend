@@ -8,31 +8,43 @@ folder are named `ecommerce-frontend`.
 
 ## Status
 
-Phase 5 was started on 2026-12-23. This repository holds the first slice: the application shell
-and the catalogue screens. **Nobody can order yet** — there is no login, cart or checkout.
+Phase 5 was started on 2026-12-23 and is in progress; no milestone has been accepted.
 
-| Built                                                         | Route                |
-| ------------------------------------------------------------- | -------------------- |
-| Home (hero banner, categories, collections, new, bestsellers) | `/`                  |
-| Category listing with filters, sort and pagination            | `/c/:categorySlug`   |
-| Collection listing                                            | `/collections/:slug` |
-| Search results                                                | `/search?q=`         |
-| Product page (gallery, variants, price, stock, pincode check) | `/p/:productSlug`    |
-| Not found and error pages                                     | any other URL        |
+| Built                                                                 | Route                                        |
+| --------------------------------------------------------------------- | -------------------------------------------- |
+| Home (hero banner, categories, collections, new, bestsellers)         | `/`                                          |
+| Category listing with filters, sort and pagination                    | `/c/:categorySlug`                           |
+| Collection listing                                                    | `/collections/:slug`                         |
+| Search results                                                        | `/search?q=`                                 |
+| Product page (gallery, variants, price, stock, pincode, add to cart)  | `/p/:productSlug`                            |
+| Sign in, register, forgot and reset password, verify email            | `/login`, `/register`, `/forgot-password`, … |
+| Account: overview, profile and password, addresses, devices, messages | `/account`, `/account/*`                     |
+| Cart (guest and signed-in), coupon                                    | `/cart`                                      |
+| Wishlist                                                              | `/wishlist`                                  |
+| Checkout: address, delivery, payment, review                          | `/checkout/*`                                |
+| Payment status and order confirmation                                 | `/checkout/payment-status/:orderNumber`, …   |
+| Orders: list, detail, tracking, invoice download, cancellation        | `/account/orders`, `/orders/:orderNumber`    |
+| Not found and error pages                                             | any other URL                                |
 
-Not built yet (roadmap milestones in brackets):
+**Online payment cannot be completed yet.** Which payment gateway the shop uses is an open
+project question (OQ-06), and the API runs its test provider until then. A test payment cannot be
+proven from a browser, so an online order is placed, stays unpaid, and the payment page says
+plainly that online payment is not connected and that nothing was charged. Cash on delivery works
+from cart to confirmation where the API offers it (it is switched off in the settings by
+default). The gateway has one place in the code: `src/features/checkout/gateway.ts`.
 
-- Login, registration, password reset, account pages (SF-2)
-- Cart, wishlist, compare; "Add to cart" is shown but disabled (SF-4)
-- Checkout, payment, orders, returns (SF-5)
-- CMS pages, writing a review, sitemap, pre-rendering for search engines (SF-6)
-- Search suggestions while typing, brand pages, size guide, newsletter, WhatsApp button
+Not built: returns, size guide, newsletter, WhatsApp button, pre-rendering for search engines.
 
 Checked so far: type check, lint, unit and page tests against a mocked API, a production build,
-and on 2026-12-23 a local run in headless Chrome against the running API with the demo catalogue
-(filters, sort, price range, search, pincode check, product page, 404 pages, phone layout at
-390 px). Not yet checked: real product images, more than one page of products, a product with
-variants, other browsers, accessibility and performance measurements.
+and on 2026-12-23 two local runs in headless Chrome against the running API with the demo
+catalogue — the catalogue screens (filters, sort, price range, search, pincode check, product
+page, 404 pages, phone layout at 390 px) and the guest cart (add, change quantity, reload,
+remove, sign-in redirects of the protected pages).
+
+**Not checked against the real API:** anything behind a sign-in (account, the customer's cart,
+checkout, orders), because no customer account exists in the development database. Also not
+checked: real product images, more than one page of products, a product with variants, other
+browsers, accessibility and performance measurements.
 
 ## Run it
 
@@ -82,9 +94,11 @@ build stops at start-up with a message naming every missing or malformed value
 src/
   app/            application wiring: router, query client
   routes/         route table, layouts, one file per page
-  features/       catalog, products, cms, shipping — each with api/, components/, types
+  features/       catalog, products, cms, shipping, auth, account, cart, wishlist, checkout,
+                  orders — each with api/, components/, types
+  stores/         session state (who is signed in; never the token)
   components/     shared building blocks: ui/, layout/, feedback/
-  lib/            apiClient/, urlState, money, dates
+  lib/            apiClient/, urlState, money, dates, forms, returnTo
   config/         validated environment
   styles/         design tokens and base styles
 tests/            test setup, mocked API (MSW), page tests
@@ -106,6 +120,37 @@ Rules the code keeps:
 - Product text from the API is rendered as text, never as HTML.
 - No access token is ever written to `localStorage` or `sessionStorage`.
 
+## Sign-in and session
+
+- The access token lives in memory only. The API keeps the session in an `httpOnly` cookie the
+  page cannot read; when the application starts it asks `POST /auth/refresh` once to learn
+  whether a session exists. For a visitor who is not signed in that request answers 401 — the
+  browser console shows it; it is the expected answer, not a fault.
+- An expired access token is renewed once and the request repeated once; several requests failing
+  together share one renewal, and tabs coordinate so only one of them renews.
+- Signing out, or a session that ended, removes every cached answer that belongs to the customer
+  (query keys starting with `me`, `cart`, `wishlist`, `orders`, `checkout`). Other tabs follow.
+- `returnTo` after sign-in accepts same-site paths only.
+- Route guards (`src/routes/guards`) decide what is shown; the API authorises every request on
+  its own.
+
+## Cart and checkout
+
+- **Guest cart:** variant ids and quantities in `localStorage` (`sf.guestCart.v1`) — no prices,
+  no names. What is shown is fetched from the catalogue each time, and the one amount on the
+  page is labelled as today's prices, not a total.
+- **Signing in** moves the guest lines to the customer's cart (`POST /cart/merge`); they are
+  cleared from the browser only after the API accepted them.
+- **Customer cart:** every line, discount and total is the API's.
+- **Checkout** has four steps (address, delivery, payment, review). The choices are kept in
+  `sessionStorage` (`sf.checkoutDraft.v1`: ids only), changing an earlier step forgets the later
+  ones, and opening a step out of order leads to the earliest one not done.
+- **Placing the order** sends the fingerprint of the quote on screen. If a price or the stock
+  moved, the API refuses and the new quote is shown instead. One random `Idempotency-Key` is used
+  per attempt and kept until the API answers, so a double click or a lost connection cannot
+  create a second order.
+- Content read back from browser storage is validated; anything unexpected is dropped.
+
 ## Tests
 
 Vitest with Testing Library; the API is replaced by MSW handlers in `tests/msw` whose answers
@@ -121,7 +166,6 @@ That document marks its library choices as proposed. Where this code differs:
 | -------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `react-helmet-async` for page metadata | React 19's built-in `<title>`, `<meta>`, `<link>`                    | one dependency fewer; same result                                                                           |
 | ESLint 10                              | ESLint 9                                                             | `eslint-plugin-jsx-a11y` does not support 10 yet                                                            |
-| Zustand                                | not installed yet                                                    | nothing needs it before the cart (SF-4)                                                                     |
 | Embla carousel                         | CSS scroll snapping                                                  | enough for the product rails                                                                                |
 | Catalogue data fresh for 5 minutes     | 30 seconds for anything carrying a price                             | FR-PRM-004                                                                                                  |
 | Image URLs built from Cloudinary ids   | the URLs the API returns                                             | the API already sends ready URLs                                                                            |

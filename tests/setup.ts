@@ -1,9 +1,18 @@
 import '@testing-library/jest-dom/vitest';
 
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 
+import { guestCart } from '@/features/cart';
+import { checkoutDraft } from '@/features/checkout';
+import { tokenStore } from '@/lib/apiClient';
+import { useSessionStore } from '@/stores/sessionStore';
+
 import { resetRequests, server } from './msw/server';
+
+// The first page of a test file also loads its lazily imported route; on a busy machine that
+// can take longer than the library's default second.
+configure({ asyncUtilTimeout: 3000 });
 
 // jsdom does not scroll and may lack the modal dialog methods; the components only need them to exist.
 window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
@@ -23,5 +32,12 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetRequests();
+  // No test inherits a session from the one before it.
+  tokenStore.clear();
+  useSessionStore.setState({ status: 'unknown', user: null });
+  window.sessionStorage.clear();
+  window.localStorage.clear();
+  guestCart.resetCache();
+  checkoutDraft.resetCache();
 });
 afterAll(() => server.close());

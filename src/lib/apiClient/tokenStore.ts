@@ -1,7 +1,7 @@
 /**
  * Access token, in memory only (FRONTEND_STRUCTURE.md §9.1, §11.2): never Web Storage, never a
- * cookie the script can read. A page reload loses it by design; the silent refresh of milestone
- * SF-2 restores it. Until then nothing sets a token and every request is anonymous.
+ * cookie the script can read. A page reload loses it by design; the silent refresh at start-up
+ * (`features/auth/session.ts`) brings a new one when the refresh cookie is still valid.
  */
 let accessToken: string | null = null;
 

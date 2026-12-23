@@ -1,6 +1,6 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { Button } from '@/components/ui/Button';
 import { Price } from '@/components/ui/Price';
 import { Stars } from '@/components/ui/Rating';
 
@@ -11,10 +11,12 @@ type Props = {
   product: ProductDetail;
   variant: ProductVariant | null;
   onSelect: (axis: string, value: string) => void;
+  /** "Add to cart" and "Save to wishlist": built by the page from the cart and wishlist features. */
+  actions?: ReactNode;
 };
 
 /** Name, rating, price, variant choice and stock state of the product page. */
-export function BuyBox({ product, variant, onSelect }: Props) {
+export function BuyBox({ product, variant, onSelect, actions }: Props) {
   const reviewCount = product.rating.count;
   const status = variant?.availability.status ?? 'OUT_OF_STOCK';
   const eyebrow = [product.category?.name, product.collections[0]?.name]
@@ -79,15 +81,7 @@ export function BuyBox({ product, variant, onSelect }: Props) {
         {status === 'IN_STOCK' && <p className="text-sm font-medium text-success-600">In stock</p>}
       </div>
 
-      {/* The cart arrives with milestone SF-4. Until then the button is shown but cannot be used. */}
-      <div className="mt-4">
-        <Button size="lg" block disabled aria-describedby="cart-note">
-          {status === 'OUT_OF_STOCK' ? 'Sold out' : 'Add to cart'}
-        </Button>
-        <p id="cart-note" className="mt-2 text-xs text-ink-600">
-          Ordering is not open yet: the cart and checkout are still being built.
-        </p>
-      </div>
+      {actions !== undefined && <div className="mt-4 space-y-3">{actions}</div>}
 
       {product.brand && (
         <p className="mt-5 text-sm text-ink-600">

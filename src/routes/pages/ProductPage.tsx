@@ -5,6 +5,7 @@ import { Container } from '@/components/layout/Container';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Seo } from '@/components/ui/Seo';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { AddToCart } from '@/features/cart';
 import {
   BuyBox,
   ProductDetails,
@@ -18,6 +19,7 @@ import {
   useRelatedProducts,
 } from '@/features/products';
 import { PincodeCheck } from '@/features/shipping';
+import { WishlistButton } from '@/features/wishlist';
 import { isNotFound } from '@/lib/apiClient';
 
 import { NotFoundContent } from './NotFoundPage';
@@ -112,7 +114,24 @@ export function ProductPage() {
           <ProductGallery key={variant?.id ?? 'none'} images={images} productName={data.name} />
         </section>
         <section aria-label="Product summary" className="lg:sticky lg:top-40">
-          <BuyBox product={data} variant={variant} onSelect={select} />
+          <BuyBox
+            product={data}
+            variant={variant}
+            onSelect={select}
+            actions={
+              <>
+                {variant !== null && (
+                  <AddToCart
+                    key={variant.id}
+                    variantId={variant.id}
+                    productName={data.name}
+                    max={variant.availability.maxPurchasable}
+                  />
+                )}
+                <WishlistButton productId={data.id} />
+              </>
+            }
+          />
           <div className="mt-6">
             <PincodeCheck />
           </div>

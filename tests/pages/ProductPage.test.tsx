@@ -39,11 +39,17 @@ describe('product page', () => {
     await waitFor(() => expect(document.title).toBe('Kundan Pearl Jhumkas'));
   });
 
-  it('does not let the visitor order yet and says why', async () => {
+  it('offers the piece for the cart and the wishlist', async () => {
     renderApp('/p/kundan-pearl-jhumkas');
-    const button = await screen.findByRole('button', { name: 'Add to cart' });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription(/cart and checkout are still being built/);
+    expect(await screen.findByRole('button', { name: 'Add to cart' })).toBeEnabled();
+    expect(screen.getByRole('group', { name: 'Quantity of Kundan Pearl Jhumkas' })).toBeVisible();
+    // Anonymous: saving needs an account, and signing in comes back to this product.
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Save to wishlist' })).toHaveAttribute(
+        'href',
+        '/login?returnTo=%2Fp%2Fkundan-pearl-jhumkas',
+      ),
+    );
   });
 
   it('shows the placeholder when the product has no image', async () => {

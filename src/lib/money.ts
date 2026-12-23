@@ -42,3 +42,29 @@ export function isDiscounted(price: Money, mrp: Money | null | undefined): boole
   const b = toPaise(mrp);
   return a !== null && b !== null && b > a;
 }
+
+/** 149900 → "1499.00". */
+function fromPaise(paise: number): Money {
+  return `${Math.trunc(paise / 100)}.${String(paise % 100).padStart(2, '0')}`;
+}
+
+/**
+ * For the guest cart only: unit price × quantity, in whole paise. A guest has no server cart to
+ * ask, so these two helpers produce the *indicative* amounts the cart page labels as such; the
+ * binding amounts always come from the API once the visitor is signed in.
+ */
+export function multiplyMoney(value: Money, quantity: number): Money | null {
+  const paise = toPaise(value);
+  return paise === null || !Number.isInteger(quantity) ? null : fromPaise(paise * quantity);
+}
+
+/** Sum of amounts; null when any of them is not an amount. */
+export function sumMoney(values: readonly (Money | null)[]): Money | null {
+  let total = 0;
+  for (const value of values) {
+    const paise = value === null ? null : toPaise(value);
+    if (paise === null) return null;
+    total += paise;
+  }
+  return fromPaise(total);
+}

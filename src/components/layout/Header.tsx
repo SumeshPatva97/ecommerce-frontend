@@ -2,9 +2,12 @@ import { Menu } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { CartLink } from '@/features/cart';
 import { useCategoryTree } from '@/features/catalog';
 import { usePublicSettings } from '@/features/cms';
+import { WishlistLink } from '@/features/wishlist';
 
+import { AccountLink } from './AccountLink';
 import { Container } from './Container';
 import { MainNav } from './MainNav';
 import { MobileNav } from './MobileNav';
@@ -13,9 +16,8 @@ import { SearchForm } from './SearchForm';
 export const FALLBACK_STORE_NAME = 'Store';
 
 /**
- * Sticky header: menu button (below desktop), search, wordmark, category navigation. The account,
- * wishlist and cart entries arrive with milestones SF-2 and SF-4; there is no link to a page that
- * does not exist yet.
+ * Sticky header: menu button (below desktop), search, wordmark, account, wishlist and cart
+ * entries, category navigation.
  */
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,7 +48,11 @@ export function Header() {
         >
           {storeName}
         </Link>
-        <div className="flex items-center justify-end" />
+        <div className="flex items-center justify-end">
+          <AccountLink />
+          <WishlistLink />
+          <CartLink />
+        </div>
       </Container>
       <Container className="pb-3 xl:hidden">
         <SearchForm />
