@@ -33,7 +33,10 @@ plainly that online payment is not connected and that nothing was charged. Cash 
 from cart to confirmation where the API offers it (it is switched off in the settings by
 default). The gateway has one place in the code: `src/features/checkout/gateway.ts`.
 
-Not built: returns, size guide, newsletter, WhatsApp button, pre-rendering for search engines.
+Not built yet: CMS pages (`/pages/:slug`), brand pages, compare, writing a review and "my reviews",
+recently viewed, search suggestions and structured data for search engines — their routes exist
+with empty placeholder pages and the work is in progress. Also not built: returns, size guide,
+newsletter, WhatsApp button, sitemap and pre-rendering for search engines.
 
 Checked so far: type check, lint, unit and page tests against a mocked API, a production build,
 and on 2026-12-23 two local runs in headless Chrome against the running API with the demo
