@@ -67,12 +67,14 @@ payment page says that online payment is not connected and nothing was charged, 
 empty afterwards, and the order list, the order page and the `/account/orders/:orderNumber`
 alias work.
 
-**Not checked against the real API:** cancelling an order — the API lets a customer cancel only a
-confirmed order, and an order becomes confirmed only when it is paid or placed cash on delivery
-(no payment gateway yet; cash on delivery is switched off in the settings). The demo data
-has no CMS pages, so a published page was checked only against the mocked API. Also not checked:
-real product images, more than one page of products, a product with variants, other browsers,
-accessibility and performance measurements.
+With cash on delivery switched on in the development settings (setting and demo delivery
+method, 2026-12-24), a sixth run placed a cash-on-delivery order, saw the confirmation page,
+cancelled it from the order page and saw it listed as cancelled.
+
+**Not checked against the real API:** a published CMS page (the demo data has none), writing a
+review that is accepted (it needs a delivered order, which only staff can mark), real product
+images, more than one page of products, a product with variants, other browsers, accessibility
+and performance measurements.
 
 ## Run it
 
