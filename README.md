@@ -54,11 +54,19 @@ remove, sign-in redirects of the protected pages). On 2026-12-24 a third run cov
 side of part E: search suggestions, JSON-LD and canonical URL, compare, recently viewed, brand
 pages, the CMS 404, the review sign-in link and phone layout at 390 px.
 
-**Not checked against the real API:** anything behind a sign-in (account, the customer's cart,
-checkout, orders, reviews, the signed-in recently viewed list), because no customer account
-exists in the development database. The demo data has no CMS pages, so a published page was
-checked only against the mocked API. Also not checked: real product images, more than one page of products, a product with variants, other
-browsers, accessibility and performance measurements.
+A fourth run on 2026-12-24 covered the signed-in side with test customers registered through the
+storefront: register, email verification (the link taken from the API's local fake email
+outbox), sign in, guest cart merged into the account cart, profile, adding an address, devices,
+notifications, empty orders and reviews pages, wishlist, the review form refused by the API for a
+customer who has not received the piece, sign out, and phone layout at 390 px of the account,
+cart and checkout pages (this run found and fixed a sideways scroll on the account pages).
+
+**Not checked against the real API:** placing an order, the order pages and cancellation. The
+development database's tax settings have no seller GST state, so the API answers the checkout
+summary with 503 `TAX_SETTINGS_INCOMPLETE` and checkout stops at the payment step. The demo data
+has no CMS pages, so a published page was checked only against the mocked API. Also not checked:
+real product images, more than one page of products, a product with variants, other browsers,
+accessibility and performance measurements.
 
 ## Run it
 

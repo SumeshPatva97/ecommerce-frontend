@@ -19,8 +19,9 @@ const SECTIONS = [
 export function AccountLayout() {
   return (
     <Container className="py-8 md:py-12">
-      <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
-        <nav aria-label="Account" className="lg:border-r lg:border-line-200 lg:pr-6">
+      {/* One column on phones, no wider than the screen: the menu row scrolls inside it. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
+        <nav aria-label="Account" className="min-w-0 lg:border-r lg:border-line-200 lg:pr-6">
           <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:block lg:space-y-1 lg:px-0">
             {SECTIONS.map((section) => (
               <li key={section.to} className="shrink-0">
