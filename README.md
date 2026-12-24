@@ -61,9 +61,15 @@ notifications, empty orders and reviews pages, wishlist, the review form refused
 customer who has not received the piece, sign out, and phone layout at 390 px of the account,
 cart and checkout pages (this run found and fixed a sideways scroll on the account pages).
 
-**Not checked against the real API:** placing an order, the order pages and cancellation. The
-development database's tax settings have no seller GST state, so the API answers the checkout
-summary with 503 `TAX_SETTINGS_INCOMPLETE` and checkout stops at the payment step. The demo data
+After the development shop's seller GST state was set (2026-12-24, test value 27 Maharashtra), a
+fifth run placed an online order through all four checkout steps against the real API: the
+payment page says that online payment is not connected and nothing was charged, the cart is
+empty afterwards, and the order list, the order page and the `/account/orders/:orderNumber`
+alias work.
+
+**Not checked against the real API:** cancelling an order — the API lets a customer cancel only a
+confirmed order, and an order becomes confirmed only when it is paid or placed cash on delivery
+(no payment gateway yet; cash on delivery is switched off in the settings). The demo data
 has no CMS pages, so a published page was checked only against the mocked API. Also not checked:
 real product images, more than one page of products, a product with variants, other browsers,
 accessibility and performance measurements.

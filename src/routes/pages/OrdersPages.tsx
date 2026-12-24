@@ -126,7 +126,8 @@ export function OrderDetailPage() {
       </div>
       <p className="mt-1 text-sm text-ink-600">
         Placed on {formatDate(data.placedAt)} ·{' '}
-        {data.paymentMethod === 'COD' ? 'Cash on delivery' : 'Paid online'}
+        {/* The method only: whether it is paid is the status beside the heading. */}
+        {data.paymentMethod === 'COD' ? 'Cash on delivery' : 'Online payment'}
         {data.shippingMethod && ` · ${data.shippingMethod}`}
       </p>
 
