@@ -50,13 +50,14 @@ Checked so far: type check, lint, unit and page tests against a mocked API, a pr
 and on 2026-12-23 two local runs in headless Chrome against the running API with the demo
 catalogue — the catalogue screens (filters, sort, price range, search, pincode check, product
 page, 404 pages, phone layout at 390 px) and the guest cart (add, change quantity, reload,
-remove, sign-in redirects of the protected pages).
+remove, sign-in redirects of the protected pages). On 2026-12-24 a third run covered the guest
+side of part E: search suggestions, JSON-LD and canonical URL, compare, recently viewed, brand
+pages, the CMS 404, the review sign-in link and phone layout at 390 px.
 
 **Not checked against the real API:** anything behind a sign-in (account, the customer's cart,
 checkout, orders, reviews, the signed-in recently viewed list), because no customer account
-exists in the development database. CMS pages, brand pages, compare and search suggestions have
-been checked only against the mocked API. Also not
-checked: real product images, more than one page of products, a product with variants, other
+exists in the development database. The demo data has no CMS pages, so a published page was
+checked only against the mocked API. Also not checked: real product images, more than one page of products, a product with variants, other
 browsers, accessibility and performance measurements.
 
 ## Run it
