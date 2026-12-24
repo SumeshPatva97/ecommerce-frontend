@@ -1,6 +1,12 @@
 import { api } from '@/lib/apiClient';
 
-import type { CategoryDetail, CategoryNode, CollectionDetail, CollectionSummary } from '../types';
+import type {
+  BrandSummary,
+  CategoryDetail,
+  CategoryNode,
+  CollectionDetail,
+  CollectionSummary,
+} from '../types';
 
 export async function getCategoryTree(signal?: AbortSignal): Promise<CategoryNode[]> {
   return (await api.get<CategoryNode[]>('/categories', { signal })).data;
@@ -22,4 +28,8 @@ export async function getCollections(
 export async function getCollection(slug: string, signal?: AbortSignal): Promise<CollectionDetail> {
   return (await api.get<CollectionDetail>(`/collections/${encodeURIComponent(slug)}`, { signal }))
     .data;
+}
+
+export async function getBrands(signal?: AbortSignal): Promise<BrandSummary[]> {
+  return (await api.get<BrandSummary[]>('/brands', { signal })).data;
 }

@@ -3,9 +3,12 @@ import { useParams, useSearchParams } from 'react-router';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Container } from '@/components/layout/Container';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { JsonLd } from '@/components/ui/JsonLd';
 import { Seo } from '@/components/ui/Seo';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AddToCart } from '@/features/cart';
+import { usePublicSettings } from '@/features/cms';
+import { CompareToggle } from '@/features/compare';
 import {
   BuyBox,
   ProductDetails,
@@ -18,9 +21,11 @@ import {
   useProduct,
   useRelatedProducts,
 } from '@/features/products';
+import { RecentlyViewedRail, useTrackProductView } from '@/features/recentlyViewed';
 import { PincodeCheck } from '@/features/shipping';
 import { WishlistButton } from '@/features/wishlist';
 import { isNotFound } from '@/lib/apiClient';
+import { breadcrumbJsonLd, productBreadcrumbSteps, productJsonLd } from '@/lib/seo';
 
 import { NotFoundContent } from './NotFoundPage';
 
@@ -46,6 +51,8 @@ export function ProductPage() {
   const { productSlug = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const product = useProduct(productSlug);
+  const settings = usePublicSettings();
+  useTrackProductView(product.data?.id);
 
   if (product.isPending) {
     return (
@@ -100,8 +107,11 @@ export function ProductPage() {
       <Seo
         title={data.seo.title ?? data.name}
         description={data.seo.description ?? data.shortDescription}
-        canonicalPath={data.seo.canonicalPath || `/p/${data.slug}`}
+        // The API names `/products/<slug>`, which is not a storefront route: use the page's own.
+        canonicalPath={`/p/${data.slug}`}
       />
+      <JsonLd data={productJsonLd(data, { storeName: settings.data?.store?.name })} />
+      <JsonLd data={breadcrumbJsonLd(productBreadcrumbSteps(data))} />
       <Breadcrumbs
         items={[
           { label: 'Home', to: '/' },
@@ -129,6 +139,11 @@ export function ProductPage() {
                   />
                 )}
                 <WishlistButton productId={data.id} />
+                <CompareToggle
+                  slug={data.slug}
+                  name={data.name}
+                  category={data.breadcrumb[0] ?? null}
+                />
               </>
             }
           />
@@ -142,6 +157,7 @@ export function ProductPage() {
       </div>
       <ReviewsSection slug={data.slug} />
       <RelatedProducts slug={data.slug} />
+      <RecentlyViewedRail excludeProductId={data.id} />
     </Container>
   );
 }

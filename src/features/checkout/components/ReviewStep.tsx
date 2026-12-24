@@ -211,7 +211,11 @@ export function ReviewStep() {
         label={
           <>
             I agree to the{' '}
-            <Link to="/pages/terms-of-use" target="_blank" className="underline underline-offset-4">
+            <Link
+              to="/pages/terms-and-conditions"
+              target="_blank"
+              className="underline underline-offset-4"
+            >
               terms of use
             </Link>{' '}
             and the{' '}

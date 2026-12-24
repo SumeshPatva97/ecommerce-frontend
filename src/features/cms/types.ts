@@ -23,3 +23,17 @@ export type Banner = {
   ctaHref: string | null;
   sortOrder: number;
 };
+
+/**
+ * `GET /cms/pages/:slug` — only published pages are answered (ecommerce-api `cms.service.ts`,
+ * `publicPage`). `bodyHtml` was sanitised by the API when the page was saved.
+ */
+export type CmsPage = {
+  slug: string;
+  title: string;
+  /** Free text set in the admin panel, capitals and underscores: "GENERIC", "POLICY", … */
+  pageType: string;
+  bodyHtml: string;
+  seo: { title: string | null; description: string | null };
+  updatedAt: string;
+};

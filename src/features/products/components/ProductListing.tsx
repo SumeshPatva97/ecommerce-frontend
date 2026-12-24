@@ -26,7 +26,7 @@ import { ProductGrid, ProductGridSkeleton } from './ProductGrid';
 import { SortSelect } from './SortSelect';
 
 type Props = {
-  /** What the page fixes: its category or its collection. A search fixes nothing. */
+  /** What the page fixes: its category, its collection or its brand. A search fixes nothing. */
   scope: ListingScope;
   /** False while the page cannot say yet what to list (e.g. a search without a term). */
   enabled?: boolean;
@@ -45,7 +45,12 @@ export function useListingParams(): ListingParams {
  * the API answers for that URL.
  */
 export function ProductListing({ scope, enabled = true }: Props) {
-  const params = useListingParams();
+  const urlParams = useListingParams();
+  // A brand page fixes the brand: a `brand` parameter in its URL has no say and is not shown.
+  const params =
+    scope.brand === undefined || urlParams.brand.length === 0
+      ? urlParams
+      : { ...urlParams, brand: [] };
   const location = useLocation();
   const navigate = useNavigate();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -110,7 +115,8 @@ export function ProductListing({ scope, enabled = true }: Props) {
   const panel = (idPrefix: string) =>
     facets.data === undefined ? null : (
       <FilterPanel
-        facets={facets.data}
+        // On a brand page the brand is not a choice, so its filter group is left out.
+        facets={scope.brand === undefined ? facets.data : { ...facets.data, brands: [] }}
         params={params}
         scope={scope}
         onChange={applyFilters}

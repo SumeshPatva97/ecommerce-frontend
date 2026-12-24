@@ -108,6 +108,14 @@ export function signedIn(me: Me = customer, options: { addresses?: Address[] } =
       await record(request);
       return HttpResponse.json(envelope({ loggedOut: true }));
     }),
+    // Defaults for the recently viewed list, which the home and product pages read when signed in.
+    http.get(`${API}/me/recently-viewed`, () =>
+      HttpResponse.json(envelope([], { totalItems: 0, limit: 20 })),
+    ),
+    http.post(`${API}/me/recently-viewed`, () => HttpResponse.json(envelope({ recorded: true }))),
+    http.post(`${API}/me/recently-viewed/merge`, () =>
+      HttpResponse.json(envelope([], { totalItems: 0 })),
+    ),
     http.get(`${API}/me`, ({ request }) => {
       seen(request);
       return authed(request) ? HttpResponse.json(envelope(me)) : unauthenticated();

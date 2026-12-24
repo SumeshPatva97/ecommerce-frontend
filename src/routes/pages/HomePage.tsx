@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { Container } from '@/components/layout/Container';
 import { buttonClasses } from '@/components/ui/Button';
+import { JsonLd } from '@/components/ui/JsonLd';
 import { Media } from '@/components/ui/Media';
 import { Seo } from '@/components/ui/Seo';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -14,6 +15,8 @@ import {
 } from '@/features/catalog';
 import { useBanners, usePublicSettings, type Banner } from '@/features/cms';
 import { ProductRail, ProductRailSkeleton, useProductRail } from '@/features/products';
+import { RecentlyViewedRail } from '@/features/recentlyViewed';
+import { organizationJsonLd, webSiteJsonLd } from '@/lib/seo';
 
 function SectionHead({
   eyebrow,
@@ -130,6 +133,8 @@ export function HomePage() {
   return (
     <>
       <Seo title={`${storeName} — fashion jewellery`} canonicalPath="/" />
+      <JsonLd data={organizationJsonLd(settings.data)} />
+      <JsonLd data={webSiteJsonLd(settings.data)} />
       <h1 className="sr-only">{storeName} — fashion jewellery for every celebration</h1>
 
       {banners.isPending ? (
@@ -181,6 +186,8 @@ export function HomePage() {
           </Container>
         </section>
       )}
+
+      <RecentlyViewedRail contained />
     </>
   );
 }

@@ -7,8 +7,7 @@ import { RouteErrorPage } from './pages/RouteErrorPage';
 
 /**
  * Storefront routes (FRONTEND_STRUCTURE.md §7). Every page is a lazy route module, so its code
- * loads when the route is first visited. Routes of later milestones (cart, checkout, orders, CMS
- * pages, brand listing) are not registered yet and answer with the 404 page.
+ * loads when the route is first visited. Any URL not listed here answers with the 404 page.
  */
 export const routes: RouteObject[] = [
   {

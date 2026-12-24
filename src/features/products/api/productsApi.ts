@@ -17,6 +17,7 @@ function filterParams(scope: ListingScope, params: ListingParams) {
     ...toApiParams(params),
     ...(scope.category === undefined ? {} : { category: scope.category }),
     ...(scope.collection === undefined ? {} : { collection: scope.collection }),
+    ...(scope.brand === undefined ? {} : { brand: scope.brand }),
   };
 }
 

@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { CartLink } from '@/features/cart';
 import { useCategoryTree } from '@/features/catalog';
 import { usePublicSettings } from '@/features/cms';
+import { CompareLink } from '@/features/compare';
 import { WishlistLink } from '@/features/wishlist';
 
 import { AccountLink } from './AccountLink';
@@ -50,6 +51,7 @@ export function Header() {
         </Link>
         <div className="flex items-center justify-end">
           <AccountLink />
+          <CompareLink />
           <WishlistLink />
           <CartLink />
         </div>

@@ -39,6 +39,7 @@ function PageTitle({ children }: { children: ReactNode }) {
 
 const CARDS = [
   { to: '/account/orders', title: 'Orders', text: 'Track, cancel or download an invoice.' },
+  { to: '/account/reviews', title: 'Reviews', text: 'What you wrote about pieces you received.' },
   {
     to: '/account/profile',
     title: 'Profile & password',

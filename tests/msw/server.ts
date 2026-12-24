@@ -125,6 +125,19 @@ export const handlers = [
     if (params.slug === variableProduct.slug) return HttpResponse.json(envelope(variableProduct));
     return notFound();
   }),
+  // The header search suggests nothing unless a test says so (tests/msw/discovery.ts).
+  http.get(`${API}/search/autocomplete`, ({ request }) => {
+    const url = seen(request);
+    return HttpResponse.json(
+      envelope({
+        query: url.searchParams.get('q') ?? '',
+        products: [],
+        categories: [],
+        brands: [],
+        suggestions: [],
+      }),
+    );
+  }),
   http.get(`${API}/shipping/serviceability`, ({ request }) => {
     const url = seen(request);
     return HttpResponse.json(

@@ -15,8 +15,13 @@ Phase 5 was started on 2026-12-23 and is in progress; no milestone has been acce
 | Home (hero banner, categories, collections, new, bestsellers)         | `/`                                          |
 | Category listing with filters, sort and pagination                    | `/c/:categorySlug`                           |
 | Collection listing                                                    | `/collections/:slug`                         |
-| Search results                                                        | `/search?q=`                                 |
+| Search results; suggestions while typing in the header                | `/search?q=`                                 |
 | Product page (gallery, variants, price, stock, pincode, add to cart)  | `/p/:productSlug`                            |
+| Product reviews: read, write (from the product or a delivered order)  | `/p/:productSlug`, `/account/reviews`        |
+| Recently viewed (guest in the browser, signed-in on the account)      | home and product pages                       |
+| Compare up to 4 pieces of one category                                | `/compare`                                   |
+| Brand pages                                                           | `/brands/:slug`                              |
+| Content pages (policies, about, FAQ, contact) from the CMS            | `/pages/:slug`                               |
 | Sign in, register, forgot and reset password, verify email            | `/login`, `/register`, `/forgot-password`, … |
 | Account: overview, profile and password, addresses, devices, messages | `/account`, `/account/*`                     |
 | Cart (guest and signed-in), coupon                                    | `/cart`                                      |
@@ -33,10 +38,13 @@ plainly that online payment is not connected and that nothing was charged. Cash 
 from cart to confirmation where the API offers it (it is switched off in the settings by
 default). The gateway has one place in the code: `src/features/checkout/gateway.ts`.
 
-Not built yet: CMS pages (`/pages/:slug`), brand pages, compare, writing a review and "my reviews",
-recently viewed, search suggestions and structured data for search engines — their routes exist
-with empty placeholder pages and the work is in progress. Also not built: returns, size guide,
-newsletter, WhatsApp button, sitemap and pre-rendering for search engines.
+Structured data for search engines (JSON-LD) is on the home page (organisation, website) and the
+product page (product, breadcrumb). CMS text is rebuilt from an allow-list of tags in
+`src/features/cms/richText.ts`; nothing from the API is inserted as raw HTML.
+
+Not built yet: returns, size guide, newsletter, WhatsApp button, FAQ accordions, the compare tray,
+recent and trending searches, a sitemap and pre-rendering for search engines (the last two wait
+for the hosting decisions OQ-70 and OQ-104).
 
 Checked so far: type check, lint, unit and page tests against a mocked API, a production build,
 and on 2026-12-23 two local runs in headless Chrome against the running API with the demo
@@ -45,7 +53,9 @@ page, 404 pages, phone layout at 390 px) and the guest cart (add, change quantit
 remove, sign-in redirects of the protected pages).
 
 **Not checked against the real API:** anything behind a sign-in (account, the customer's cart,
-checkout, orders), because no customer account exists in the development database. Also not
+checkout, orders, reviews, the signed-in recently viewed list), because no customer account
+exists in the development database. CMS pages, brand pages, compare and search suggestions have
+been checked only against the mocked API. Also not
 checked: real product images, more than one page of products, a product with variants, other
 browsers, accessibility and performance measurements.
 

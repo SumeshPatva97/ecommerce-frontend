@@ -122,7 +122,7 @@ export function RegisterForm() {
         label={
           <>
             I accept the{' '}
-            <Link to="/pages/terms-of-use" className="text-wine-700 underline">
+            <Link to="/pages/terms-and-conditions" className="text-wine-700 underline">
               Terms of Use
             </Link>{' '}
             and the{' '}

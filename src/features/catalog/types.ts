@@ -43,3 +43,15 @@ export type CollectionDetail = CollectionSummary & {
   startsAt: string | null;
   endsAt: string | null;
 };
+
+/**
+ * `GET /brands` — every active brand (ecommerce-api `brands.mapper.ts`, `toPublicBrand`). The
+ * public API sends no description and no SEO texts for a brand, and has no single-brand endpoint.
+ */
+export type BrandSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: ImageRef;
+  productCount: number;
+};

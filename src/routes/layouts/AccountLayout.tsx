@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 const SECTIONS = [
   { to: '/account', label: 'Overview', end: true },
   { to: '/account/orders', label: 'Orders', end: false },
+  { to: '/account/reviews', label: 'Reviews', end: false },
   { to: '/account/profile', label: 'Profile & password', end: false },
   { to: '/account/addresses', label: 'Addresses', end: false },
   { to: '/account/security', label: 'Devices', end: false },

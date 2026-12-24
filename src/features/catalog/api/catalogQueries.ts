@@ -2,7 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 
 import { qk, STALE } from '@/lib/apiClient';
 
-import { getCategory, getCategoryTree, getCollection, getCollections } from './catalogApi';
+import {
+  getBrands,
+  getCategory,
+  getCategoryTree,
+  getCollection,
+  getCollections,
+} from './catalogApi';
 
 export function useCategoryTree() {
   return useQuery({
@@ -32,6 +38,15 @@ export function useCollection(slug: string) {
   return useQuery({
     queryKey: qk.collections.detail(slug),
     queryFn: ({ signal }) => getCollection(slug, signal),
+    staleTime: STALE.catalog,
+  });
+}
+
+/** All brands in one answer; a brand page finds its own brand in it by slug. */
+export function useBrands() {
+  return useQuery({
+    queryKey: ['brands', 'list'] as const,
+    queryFn: ({ signal }) => getBrands(signal),
     staleTime: STALE.catalog,
   });
 }

@@ -176,6 +176,26 @@ describe('order page', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('offers a review for each piece of a delivered order, and for no other order', async () => {
+    const productId = 'cccccccc-1111-4111-8111-cccccccccccc';
+    const delivered = orderOf({
+      status: 'DELIVERED',
+      items: [{ ...orderOf().items[0]!, productId }],
+      actions: { ...orderOf().actions, canCancel: false, reviewableProductIds: [productId] },
+    });
+    account();
+    checkout({ orders: [delivered, orderOf({ orderNumber: 'ORD-202612-00041' })] });
+    const first = renderApp(`/orders/${ORDER_NUMBER}`);
+    expect(
+      await screen.findByRole('link', { name: 'Write a review of Kundan Pearl Jhumkas' }),
+    ).toHaveAttribute('href', `/account/reviews?productId=${productId}&order=${ORDER_NUMBER}`);
+    first.unmount();
+
+    renderApp('/orders/ORD-202612-00041');
+    await screen.findByRole('heading', { level: 1, name: 'Order ORD-202612-00041' });
+    expect(screen.queryByRole('link', { name: /Write a review/ })).not.toBeInTheDocument();
+  });
+
   it('leads an unpaid online order to its payment page', async () => {
     account();
     checkout({

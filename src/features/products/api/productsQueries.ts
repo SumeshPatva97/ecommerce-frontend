@@ -15,7 +15,7 @@ import {
 } from './productsApi';
 
 function scopeKey(scope: ListingScope, params: ListingParams): string {
-  return `${scope.category ?? ''}|${scope.collection ?? ''}|${listingKey({ ...params, page: 1, sort: null })}`;
+  return `${scope.category ?? ''}|${scope.collection ?? ''}|${scope.brand ?? ''}|${listingKey({ ...params, page: 1, sort: null })}`;
 }
 
 export function useProductListing(scope: ListingScope, params: ListingParams, enabled = true) {

@@ -21,6 +21,7 @@ import {
   useOrder,
   useOrders,
 } from '@/features/orders';
+import { writeReviewPath } from '@/features/reviews';
 import { isNotFound } from '@/lib/apiClient';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
@@ -169,6 +170,19 @@ export function OrderDetailPage() {
                     )}
                     {item.quantityRefunded > 0 && (
                       <p className="text-sm text-ink-600">{item.quantityRefunded} refunded</p>
+                    )}
+                    {/* Offered for every piece of a delivered order; the API refuses a second review. */}
+                    {actions.reviewableProductIds.includes(item.productId) && (
+                      <Link
+                        to={writeReviewPath({
+                          productId: item.productId,
+                          orderNumber: data.orderNumber,
+                        })}
+                        aria-label={`Write a review of ${item.productName}`}
+                        className="mt-1 inline-block text-sm text-wine-700 underline underline-offset-4"
+                      >
+                        Write a review
+                      </Link>
                     )}
                   </div>
                   <p className="text-sm font-semibold tabular-nums">{formatINR(item.lineTotal)}</p>

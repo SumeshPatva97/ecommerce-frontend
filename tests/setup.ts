@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 
 import { guestCart } from '@/features/cart';
 import { checkoutDraft } from '@/features/checkout';
+import { guestViews, resetViewTracking } from '@/features/recentlyViewed';
 import { tokenStore } from '@/lib/apiClient';
 import { useSessionStore } from '@/stores/sessionStore';
 
@@ -39,5 +40,7 @@ afterEach(() => {
   window.localStorage.clear();
   guestCart.resetCache();
   checkoutDraft.resetCache();
+  guestViews.resetCache();
+  resetViewTracking();
 });
 afterAll(() => server.close());

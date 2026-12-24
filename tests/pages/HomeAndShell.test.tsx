@@ -102,8 +102,10 @@ describe('home page and shell', () => {
 
   it('searches from the header: two characters at least, then /search?q=', async () => {
     const { user, location } = renderApp('/');
-    const boxes = await screen.findAllByRole('searchbox', { name: 'Search jewellery' });
+    // The field is a combobox since it offers suggestions; the form around it is the search landmark.
+    const boxes = await screen.findAllByRole('combobox', { name: 'Search jewellery' });
     const box = boxes[0]!;
+    expect(box.closest('form')).toHaveAttribute('role', 'search');
 
     await user.type(box, 'j{Enter}');
     expect(location()).toBe('/');

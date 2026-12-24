@@ -1,14 +1,44 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { ErrorState } from '@/components/feedback/ErrorState';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClasses } from '@/components/ui/Button';
 import { Stars } from '@/components/ui/Rating';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatDate } from '@/lib/dates';
+import { loginUrl } from '@/lib/returnTo';
+import { useSessionStore } from '@/stores/sessionStore';
 
-import { useReviews } from '../api/productsQueries';
+import { useProduct, useReviews } from '../api/productsQueries';
 
-/** Published reviews of a product, read only. Writing a review needs an account (milestone SF-6). */
+/**
+ * The way to the review form, which lives in the account (`/account/reviews`). The storefront
+ * cannot know who may review — the API decides when the review is sent — so the entry is offered
+ * to everyone, with the rule beside it. An anonymous visitor signs in first and lands on the form.
+ */
+function WriteReviewEntry({ slug }: { slug: string }) {
+  const status = useSessionStore((state) => state.status);
+  // The product page has loaded this product already: the cached answer gives its id.
+  const productId = useProduct(slug).data?.id;
+  // Nothing while the session is still being restored: the label would flip under the visitor.
+  if (productId === undefined || status === 'unknown') return null;
+  const form = `/account/reviews?${new URLSearchParams({ productId, product: slug }).toString()}`;
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Link
+        to={status === 'authenticated' ? form : loginUrl(form)}
+        className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+      >
+        {status === 'authenticated' ? 'Write a review' : 'Sign in to write a review'}
+      </Link>
+      <p className="text-sm text-ink-600">
+        Only customers who have received this piece can review it.
+      </p>
+    </div>
+  );
+}
+
+/** Published reviews of a product, with the way to write one. */
 export function ReviewsSection({ slug }: { slug: string }) {
   const [page, setPage] = useState(1);
   const reviews = useReviews(slug, page);
@@ -20,6 +50,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
       <h2 id="reviews-title" className="mb-6">
         Customer reviews
       </h2>
+      <WriteReviewEntry slug={slug} />
       {reviews.isPending ? (
         <Skeleton className="h-24 w-full max-w-xl" />
       ) : reviews.isError ? (

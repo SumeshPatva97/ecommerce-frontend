@@ -141,4 +141,4 @@ export type ReviewsMeta = PageMeta & {
 };
 
 /** What the page fixes for a listing; the visitor cannot remove it with a filter. */
-export type ListingScope = { category?: string; collection?: string };
+export type ListingScope = { category?: string; collection?: string; brand?: string };
