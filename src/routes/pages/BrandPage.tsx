@@ -7,6 +7,7 @@ import { Seo } from '@/components/ui/Seo';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useBrands } from '@/features/catalog';
 import { ProductListing, useListingParams } from '@/features/products';
+import { OpenGraphMeta } from '@/lib/seo/OpenGraphMeta';
 import { countActiveFilters } from '@/lib/urlState';
 
 import { NotFoundContent } from './NotFoundPage';
@@ -54,6 +55,11 @@ export function BrandPage() {
       ) : (
         <>
           <Seo title={brand.name} canonicalPath={`/brands/${brand.slug}`} noindex={!plain} />
+          <OpenGraphMeta
+            title={brand.name}
+            path={`/brands/${brand.slug}`}
+            image={brand.logo?.url}
+          />
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: brand.name }]} />
           <header className="flex items-center gap-4 pb-6 pt-2">
             {brand.logo && (

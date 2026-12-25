@@ -12,11 +12,12 @@ Phase 5 was started on 2026-12-23 and is in progress; no milestone has been acce
 
 | Built                                                                 | Route                                        |
 | --------------------------------------------------------------------- | -------------------------------------------- |
-| Home (hero banner, categories, collections, new, bestsellers)         | `/`                                          |
+| Home built from the admin's homepage blocks (fixed layout fallback)   | `/`                                          |
 | Category listing with filters, sort and pagination                    | `/c/:categorySlug`                           |
 | Collection listing                                                    | `/collections/:slug`                         |
 | Search results; suggestions while typing in the header                | `/search?q=`                                 |
 | Product page (gallery, variants, price, stock, pincode, add to cart)  | `/p/:productSlug`                            |
+| Zoom view of product images: swipe, arrow keys, pinch and click zoom  | `/p/:productSlug`                            |
 | Product reviews: read, write (from the product or a delivered order)  | `/p/:productSlug`, `/account/reviews`        |
 | Recently viewed (guest in the browser, signed-in on the account)      | home and product pages                       |
 | Compare up to 4 pieces of one category                                | `/compare`                                   |
@@ -44,6 +45,34 @@ Structured data for search engines (JSON-LD) is on the home page (organisation, 
 product page (product, breadcrumb), and the FAQ page (`FAQPage`). CMS text is rebuilt from an allow-list of tags in
 `src/features/cms/richText.ts`; nothing from the API is inserted as raw HTML.
 
+**Homepage blocks (2026-12-25).** The home page is built from `GET /cms/home` in the order the
+admin set (`src/features/cms/home.ts` reads each block field by field and drops what it cannot
+use). Shown block types: HERO_CAROUSEL (HOME_HERO banners), CATEGORY_TILES, COLLECTION_TILES,
+PRODUCT_RAIL (new arrivals, best sellers or featured; the storefront asks `/products` itself, as
+the API does not fill rails yet, OQ-50), PROMO_BANNER (HOME_MID banners) and RICH_TEXT (the same
+allow-list rebuild as CMS pages). Other types (price bands, brand story, testimonials, UGC grid,
+trust badges, newsletter, size guide, menu) are skipped for now. With no usable block, or when the
+call fails, the earlier fixed layout is shown, so the page is never empty. Banners now also show for
+HOME_PROMO_STRIP (top of home), HOME_MID and CATEGORY_TOP (category pages, the category's own
+banners only); links are limited to paths of this site and https addresses. ANNOUNCEMENT,
+MEGA_MENU and CART banners are not placed yet.
+
+**Product gallery (2026-12-25).** Left and right arrow keys move between images while the gallery
+has the focus; a finger swipes between them (a mostly vertical move still scrolls the page). The
+large image opens a zoom view (a modal dialog: Escape or Close returns the focus): click or
+Enter zooms 2.5× on that point, the mouse moves the zoomed image, a finger drags it and two fingers
+pinch between 1× and 4×. Checked in jsdom tests only; phone gestures need a manual check.
+
+**Sharing tags and accessibility (2026-12-25).** Home, category, collection, brand, product and CMS
+pages carry Open Graph and Twitter tags (`src/lib/seo/openGraph.ts`): `og:type` is `product` on
+product pages, `og:url` is the canonical URL, no prices (SEO_RENDERING_STRATEGY §7); search, cart
+and account pages carry none, as that document says. Link previews (WhatsApp, Facebook) only see
+them once pre-rendering exists. The category menu now has a disclosure button per category
+(`aria-expanded`, Down arrow opens, Escape closes and returns the focus), the phone menu returns
+the focus on Escape, and the search box, menu rows and logo are 44 px targets. Left for the owner or
+UX: the account link's name differs from its visible "Hi, name" text, footer links are below
+44 px apart, the form placeholder colour is below 4.5:1 contrast, and forms have no error summary.
+
 Not built yet: returns, size guide, newsletter, WhatsApp button, recent and trending searches, a
 sitemap and pre-rendering for search engines (the last two wait for the hosting decisions OQ-70
 and OQ-104).
@@ -68,7 +97,7 @@ phone the pieces scroll sideways inside the tray, never the page (checked at 390
 Chrome on 2026-12-25). After a piece is taken off, the focus goes to the tray's heading; when the
 tray goes away, to the page.
 
-Checked so far: type check, lint, unit and page tests against a mocked API, a production build,
+Checked so far (the 2026-12-25 additions above: tests and a build only): type check, lint, unit and page tests against a mocked API, a production build,
 and on 2026-12-23 two local runs in headless Chrome against the running API with the demo
 catalogue — the catalogue screens (filters, sort, price range, search, pincode check, product
 page, 404 pages, phone layout at 390 px) and the guest cart (add, change quantity, reload,

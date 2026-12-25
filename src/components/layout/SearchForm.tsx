@@ -143,7 +143,8 @@ export function SearchForm({ className }: { className?: string }) {
         maxLength={100}
         autoComplete="off"
         enterKeyHint="search"
-        className="h-[42px] w-full rounded-full border border-line-400 bg-ivory-50 pl-10 pr-10 text-sm text-ink-900 placeholder:text-ink-600"
+        // 44 px tall (touch target); 16 px text below the desktop layout, so iOS does not zoom (R-36).
+        className="h-11 w-full rounded-full border border-line-400 bg-ivory-50 pl-10 pr-11 text-base text-ink-900 placeholder:text-ink-600 xl:text-sm"
       />
       {value !== '' && (
         <button
@@ -154,7 +155,7 @@ export function SearchForm({ className }: { className?: string }) {
             close();
             inputRef.current?.focus();
           }}
-          className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-600 hover:text-ink-900"
+          className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-600 hover:text-ink-900"
         >
           <X aria-hidden="true" className="h-4 w-4" />
         </button>

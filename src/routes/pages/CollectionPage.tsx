@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useCollection } from '@/features/catalog';
 import { ProductListing, useListingParams } from '@/features/products';
 import { isNotFound } from '@/lib/apiClient';
+import { OpenGraphMeta } from '@/lib/seo/OpenGraphMeta';
 import { countActiveFilters } from '@/lib/urlState';
 
 import { NotFoundContent } from './NotFoundPage';
@@ -50,6 +51,12 @@ export function CollectionPage() {
             description={data.seo.description ?? data.description}
             canonicalPath={`/collections/${data.slug}`}
             noindex={!plain}
+          />
+          <OpenGraphMeta
+            title={data.seo.title ?? data.name}
+            description={data.seo.description ?? data.description}
+            path={`/collections/${data.slug}`}
+            image={data.heroImage?.url}
           />
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: data.name }]} />
           <header className="pb-6 pt-2">

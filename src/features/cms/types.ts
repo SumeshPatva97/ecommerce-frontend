@@ -9,10 +9,26 @@ export type PublicSettings = {
   tax?: { pricesIncludeTax?: boolean };
 };
 
-export const BANNER_PLACEMENTS = ['HOME_HERO', 'ANNOUNCEMENT', 'HOME_MID', 'CATEGORY_TOP'] as const;
+/**
+ * Every placement the API knows (ecommerce-api `prisma/schema.prisma`, enum `BannerPlacement`;
+ * PROJECT_CONTEXT R-22). `HOME_HERO` is the home carousel, `HOME_MID` the home promotional banner,
+ * `HOME_PROMO_STRIP` an optional thin strip, `CATEGORY_TOP` the banner of one category's page.
+ */
+export const BANNER_PLACEMENTS = [
+  'HOME_HERO',
+  'ANNOUNCEMENT',
+  'HOME_PROMO_STRIP',
+  'HOME_MID',
+  'CATEGORY_TOP',
+  'MEGA_MENU',
+  'CART',
+] as const;
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 
-/** `GET /banners?placement=`. */
+/**
+ * `GET /banners?placement=` (ecommerce-api `cms.service.ts`, `toPublicBanner`). The API answers
+ * only active banners inside their schedule; the answer carries no schedule or status to check.
+ */
 export type Banner = {
   id: string;
   placement: string;

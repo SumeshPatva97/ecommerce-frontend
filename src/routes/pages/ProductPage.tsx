@@ -26,6 +26,7 @@ import { PincodeCheck } from '@/features/shipping';
 import { WishlistButton } from '@/features/wishlist';
 import { isNotFound } from '@/lib/apiClient';
 import { breadcrumbJsonLd, productBreadcrumbSteps, productJsonLd } from '@/lib/seo';
+import { OpenGraphMeta } from '@/lib/seo/OpenGraphMeta';
 
 import { NotFoundContent } from './NotFoundPage';
 
@@ -109,6 +110,14 @@ export function ProductPage() {
         description={data.seo.description ?? data.shortDescription}
         // The API names `/products/<slug>`, which is not a storefront route: use the page's own.
         canonicalPath={`/p/${data.slug}`}
+      />
+      <OpenGraphMeta
+        type="product"
+        // The product's own name, not its SEO title (SEO_RENDERING_STRATEGY §7); never the price.
+        title={data.name}
+        description={data.seo.description ?? data.shortDescription}
+        path={`/p/${data.slug}`}
+        image={data.images[0]?.url}
       />
       <JsonLd data={productJsonLd(data, { storeName: settings.data?.store?.name })} />
       <JsonLd data={breadcrumbJsonLd(productBreadcrumbSteps(data))} />

@@ -15,3 +15,11 @@ export {
   type ProductJsonLdOptions,
   type ReviewForJsonLd,
 } from './jsonLd';
+export {
+  openGraphTags,
+  shareImage,
+  SHARE_IMAGE,
+  type MetaTag,
+  type OpenGraphInput,
+  type OpenGraphType,
+} from './openGraph';

@@ -88,6 +88,11 @@ export const handlers = [
     seen(request);
     return HttpResponse.json(envelope([], { totalItems: 0 }));
   }),
+  // No homepage blocks unless a test says so (tests/msw/homeBlocks.ts): the fixed home layout.
+  http.get(`${API}/cms/home`, ({ request }) => {
+    seen(request);
+    return HttpResponse.json(envelope({ sections: [] }));
+  }),
   http.get(`${API}/products/facets`, ({ request }) => {
     seen(request);
     return HttpResponse.json(envelope(facets));

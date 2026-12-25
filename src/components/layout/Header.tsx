@@ -45,7 +45,8 @@ export function Header() {
         <Link
           to="/"
           aria-label={`${storeName} home`}
-          className="justify-self-center truncate font-display text-lg font-semibold uppercase tracking-[0.08em] text-wine-700 no-underline md:text-[26px] md:tracking-[0.14em]"
+          // The vertical padding makes the wordmark a 44 px touch target; it does not show.
+          className="justify-self-center truncate py-2 font-display text-lg font-semibold uppercase tracking-[0.08em] text-wine-700 no-underline md:text-[26px] md:tracking-[0.14em]"
         >
           {storeName}
         </Link>

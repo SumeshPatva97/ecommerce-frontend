@@ -6,8 +6,10 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Seo } from '@/components/ui/Seo';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCategory } from '@/features/catalog';
+import { PlacementBanners } from '@/features/cms';
 import { ProductListing, useListingParams } from '@/features/products';
 import { isNotFound } from '@/lib/apiClient';
+import { OpenGraphMeta } from '@/lib/seo/OpenGraphMeta';
 import { countActiveFilters } from '@/lib/urlState';
 
 import { NotFoundContent } from './NotFoundPage';
@@ -52,6 +54,12 @@ export function CategoryPage() {
             canonicalPath={`/c/${data.slug}`}
             noindex={!plain}
           />
+          <OpenGraphMeta
+            title={data.seo.title ?? data.name}
+            description={data.seo.description ?? data.description}
+            path={`/c/${data.slug}`}
+            image={data.bannerImage?.url ?? data.image?.url}
+          />
           <Breadcrumbs
             items={[
               { label: 'Home', to: '/' },
@@ -78,6 +86,13 @@ export function CategoryPage() {
               </nav>
             )}
           </header>
+          {/* The optional banner of this category (CUSTOMER_WEBSITE_LAYOUT §8, R-22). */}
+          <PlacementBanners
+            placement="CATEGORY_TOP"
+            categoryId={data.id}
+            label={`${data.name} offers`}
+            variant="category"
+          />
         </>
       )}
       <ProductListing scope={{ category: categorySlug }} enabled={!category.isError} />

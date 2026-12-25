@@ -12,11 +12,27 @@ import {
   CollectionTiles,
   useCategoryTree,
   useCollections,
+  type CategoryNode,
 } from '@/features/catalog';
-import { useBanners, usePublicSettings, type Banner } from '@/features/cms';
+import {
+  BannerLink,
+  BannerPicture,
+  PlacementBanners,
+  RichTextBlock,
+  useBanners,
+  useHomeBlocks,
+  usePublicSettings,
+  type Banner,
+  type HomeBlock,
+  type ProductRailSource,
+} from '@/features/cms';
 import { ProductRail, ProductRailSkeleton, useProductRail } from '@/features/products';
 import { RecentlyViewedRail } from '@/features/recentlyViewed';
 import { organizationJsonLd, webSiteJsonLd } from '@/lib/seo';
+import { OpenGraphMeta } from '@/lib/seo/OpenGraphMeta';
+
+const SECTION = 'py-12 lg:py-16';
+const HERO_BOX = 'aspect-[4/5] w-full md:aspect-video xl:aspect-[21/8]';
 
 function SectionHead({
   eyebrow,
@@ -49,18 +65,6 @@ function SectionHead({
   );
 }
 
-/** Only a path inside this site becomes a router link; anything else is a plain external link. */
-function BannerLink({ banner, children }: { banner: Banner; children: ReactNode }) {
-  const href = banner.ctaHref;
-  if (!href) return <>{children}</>;
-  if (href.startsWith('/') && !href.startsWith('//')) return <Link to={href}>{children}</Link>;
-  return (
-    <a href={href} rel="noreferrer">
-      {children}
-    </a>
-  );
-}
-
 function Hero({
   banners,
   firstCategorySlug,
@@ -74,18 +78,7 @@ function Hero({
         {banners.map((banner, index) => (
           <div key={banner.id} className="w-full flex-none snap-start">
             <BannerLink banner={banner}>
-              <picture>
-                {banner.image.mobileUrl && (
-                  <source media="(max-width: 767px)" srcSet={banner.image.mobileUrl} />
-                )}
-                <img
-                  src={banner.image.desktopUrl ?? banner.image.mobileUrl ?? ''}
-                  alt={banner.image.altText ?? banner.title ?? ''}
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={index === 0 ? 'high' : 'auto'}
-                  className="aspect-[4/5] w-full object-cover md:aspect-video xl:aspect-[21/8]"
-                />
-              </picture>
+              <BannerPicture banner={banner} priority={index === 0} className={HERO_BOX} />
             </BannerLink>
           </div>
         ))}
@@ -119,72 +112,251 @@ function Hero({
   );
 }
 
+/** The categories of the main menu: the top level of the tree, as the header shows them. */
+function menuCategories(tree: CategoryNode[] | undefined): CategoryNode[] {
+  return (tree ?? []).filter((category) => category.showInMenu);
+}
+
+/** Categories chosen by id, in the block's order, from anywhere in the tree. */
+function chosenCategories(tree: CategoryNode[] | undefined, ids: string[]): CategoryNode[] {
+  const byId = new Map<string, CategoryNode>();
+  const visit = (nodes: CategoryNode[]) => {
+    for (const node of nodes) {
+      byId.set(node.id, node);
+      visit(node.children);
+    }
+  };
+  visit(tree ?? []);
+  return ids.map((id) => byId.get(id)).filter((node): node is CategoryNode => node !== undefined);
+}
+
+function HeroSection() {
+  const banners = useBanners('HOME_HERO');
+  const tree = useCategoryTree();
+  if (banners.isPending) return <Skeleton className={`${HERO_BOX} rounded-none`} />;
+  return (
+    <Hero banners={banners.data ?? []} firstCategorySlug={menuCategories(tree.data)[0]?.slug} />
+  );
+}
+
+function CategorySection({
+  title,
+  categoryIds = null,
+}: {
+  title: string | null;
+  categoryIds?: string[] | null;
+}) {
+  const tree = useCategoryTree();
+  const categories =
+    categoryIds === null ? menuCategories(tree.data) : chosenCategories(tree.data, categoryIds);
+  if (!tree.isPending && categories.length === 0) return null;
+  return (
+    <section className={SECTION}>
+      <Container>
+        <SectionHead eyebrow="Find your piece" title={title ?? 'Shop by Category'} centered />
+        {tree.isPending ? (
+          <Skeleton className="h-28 w-full" />
+        ) : (
+          <CategoryTiles categories={categories} />
+        )}
+      </Container>
+    </section>
+  );
+}
+
+function CollectionSection({
+  title,
+  collectionIds = null,
+}: {
+  title: string | null;
+  collectionIds?: string[] | null;
+}) {
+  // Chosen collections may not be featured ones, so then the whole list is asked for.
+  const collections = useCollections({ featured: collectionIds === null });
+  const all = collections.data ?? [];
+  const shown =
+    collectionIds === null
+      ? all
+      : collectionIds
+          .map((id) => all.find((collection) => collection.id === id))
+          .filter((collection) => collection !== undefined);
+  if (shown.length === 0) return null;
+  return (
+    <section className={SECTION}>
+      <Container>
+        <SectionHead eyebrow="Curated for you" title={title ?? 'Featured Collections'} />
+        <CollectionTiles collections={shown} />
+      </Container>
+    </section>
+  );
+}
+
+const RAILS: Record<
+  ProductRailSource,
+  {
+    eyebrow: string;
+    title: string;
+    /** The list's accessible name when the block gives no title of its own. */
+    label: string;
+    query: { sort?: 'newest' | 'best_selling'; isFeatured?: boolean };
+    tinted: boolean;
+    /** Show placeholders while the rail loads (the first rail, above the fold on most screens). */
+    skeleton: boolean;
+  }
+> = {
+  NEW_ARRIVALS: {
+    eyebrow: 'Just landed',
+    title: 'New Arrivals',
+    label: 'New arrivals',
+    query: { sort: 'newest' },
+    tinted: false,
+    skeleton: true,
+  },
+  BEST_SELLERS: {
+    eyebrow: 'Most loved',
+    title: 'Best Sellers',
+    label: 'Best sellers',
+    query: { sort: 'best_selling' },
+    tinted: true,
+    skeleton: false,
+  },
+  FEATURED: {
+    eyebrow: 'Handpicked',
+    title: 'Featured',
+    label: 'Featured pieces',
+    query: { isFeatured: true },
+    tinted: false,
+    skeleton: false,
+  },
+};
+
+function ProductRailSection({
+  source,
+  title,
+  limit = 8,
+  viewAllPath = null,
+}: {
+  source: ProductRailSource;
+  title: string | null;
+  limit?: number;
+  viewAllPath?: string | null;
+}) {
+  const rail = RAILS[source];
+  const products = useProductRail(`home-${source}-${String(limit)}`, { ...rail.query, limit });
+  const heading = title ?? rail.title;
+  const count = products.data?.length ?? 0;
+  if (count === 0 && !(rail.skeleton && products.isPending)) return null;
+  return (
+    <section className={rail.tinted ? `bg-blush-100 ${SECTION}` : SECTION}>
+      <Container>
+        <SectionHead
+          eyebrow={rail.eyebrow}
+          title={heading}
+          action={
+            viewAllPath !== null && (
+              <Link to={viewAllPath} className="text-sm text-wine-700">
+                View all<span className="sr-only"> {heading}</span>
+              </Link>
+            )
+          }
+        />
+        {products.isPending ? (
+          <ProductRailSkeleton />
+        ) : (
+          <ProductRail products={products.data ?? []} label={title ?? rail.label} />
+        )}
+      </Container>
+    </section>
+  );
+}
+
+/** `HOME_MID`, the promotional banner between the home sections (D-17 position 5). */
+function PromoSection() {
+  return (
+    <Container>
+      <PlacementBanners placement="HOME_MID" label="Promotions" variant="promo" />
+    </Container>
+  );
+}
+
+function Block({ block }: { block: HomeBlock }) {
+  switch (block.type) {
+    case 'HERO_CAROUSEL':
+      return <HeroSection />;
+    case 'CATEGORY_TILES':
+      return <CategorySection title={block.title} categoryIds={block.categoryIds} />;
+    case 'COLLECTION_TILES':
+      return <CollectionSection title={block.title} collectionIds={block.collectionIds} />;
+    case 'PRODUCT_RAIL':
+      return (
+        <ProductRailSection
+          source={block.source}
+          title={block.title}
+          limit={block.limit}
+          viewAllPath={block.viewAllPath}
+        />
+      );
+    case 'PROMO_BANNER':
+      return <PromoSection />;
+    case 'RICH_TEXT':
+      return (
+        <RichTextBlock
+          html={block.html}
+          className={SECTION}
+          heading={
+            block.title !== null && <SectionHead eyebrow="From the studio" title={block.title} />
+          }
+        />
+      );
+  }
+}
+
+/**
+ * The home page when the admin has not composed one, or `GET /cms/home` fails: the D-17 order of
+ * the sections the storefront has, so the page is never empty.
+ */
+function FallbackHome() {
+  return (
+    <>
+      <HeroSection />
+      <CategorySection title={null} />
+      <CollectionSection title={null} />
+      <ProductRailSection source="NEW_ARRIVALS" title={null} />
+      <PromoSection />
+      <ProductRailSection source="BEST_SELLERS" title={null} />
+    </>
+  );
+}
+
+/**
+ * `/` — built from the admin's homepage blocks (`GET /cms/home`, FR-SF-001) in their order; a
+ * block the storefront cannot show is skipped. Without any block it can show, the fixed layout.
+ */
 export function HomePage() {
   const settings = usePublicSettings();
-  const tree = useCategoryTree();
-  const banners = useBanners('HOME_HERO');
-  const collections = useCollections({ featured: true });
-  const newArrivals = useProductRail('new-arrivals', { sort: 'newest', limit: 8 });
-  const bestSellers = useProductRail('best-sellers', { sort: 'best_selling', limit: 8 });
+  const blocks = useHomeBlocks();
+  // Asked for at once, not after the blocks: nearly every home opens with the hero.
+  useBanners('HOME_HERO');
 
   const storeName = settings.data?.store?.name?.trim() || 'Store';
-  const categories = (tree.data ?? []).filter((category) => category.showInMenu);
+  const shown = blocks.data ?? [];
 
   return (
     <>
       <Seo title={`${storeName} — fashion jewellery`} canonicalPath="/" />
+      <OpenGraphMeta title={`${storeName} — fashion jewellery`} path="/" />
       <JsonLd data={organizationJsonLd(settings.data)} />
       <JsonLd data={webSiteJsonLd(settings.data)} />
       <h1 className="sr-only">{storeName} — fashion jewellery for every celebration</h1>
 
-      {banners.isPending ? (
-        <Skeleton className="aspect-[4/5] w-full rounded-none md:aspect-video xl:aspect-[21/8]" />
+      <PlacementBanners placement="HOME_PROMO_STRIP" label="Offers" variant="strip" />
+
+      {blocks.isPending ? (
+        <Skeleton className={`${HERO_BOX} rounded-none`} />
+      ) : shown.length > 0 ? (
+        shown.map((block, index) => <Block key={`${String(index)}-${block.key}`} block={block} />)
       ) : (
-        <Hero banners={banners.data ?? []} firstCategorySlug={categories[0]?.slug} />
-      )}
-
-      {(tree.isPending || categories.length > 0) && (
-        <section className="py-12 lg:py-16">
-          <Container>
-            <SectionHead eyebrow="Find your piece" title="Shop by Category" centered />
-            {tree.isPending ? (
-              <Skeleton className="h-28 w-full" />
-            ) : (
-              <CategoryTiles categories={categories} />
-            )}
-          </Container>
-        </section>
-      )}
-
-      {(collections.data?.length ?? 0) > 0 && (
-        <section className="py-12 lg:py-16">
-          <Container>
-            <SectionHead eyebrow="Curated for you" title="Featured Collections" />
-            <CollectionTiles collections={collections.data ?? []} />
-          </Container>
-        </section>
-      )}
-
-      {(newArrivals.isPending || (newArrivals.data?.length ?? 0) > 0) && (
-        <section className="py-12 lg:py-16">
-          <Container>
-            <SectionHead eyebrow="Just landed" title="New Arrivals" />
-            {newArrivals.isPending ? (
-              <ProductRailSkeleton />
-            ) : (
-              <ProductRail products={newArrivals.data ?? []} label="New arrivals" />
-            )}
-          </Container>
-        </section>
-      )}
-
-      {(bestSellers.data?.length ?? 0) > 0 && (
-        <section className="bg-blush-100 py-12 lg:py-16">
-          <Container>
-            <SectionHead eyebrow="Most loved" title="Best Sellers" />
-            <ProductRail products={bestSellers.data ?? []} label="Best sellers" />
-          </Container>
-        </section>
+        <FallbackHome />
       )}
 
       <RecentlyViewedRail contained />

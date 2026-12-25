@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { CmsContent, isFaqPage, useCmsPage } from '@/features/cms';
 import { isNotFound } from '@/lib/apiClient';
 import { formatDate } from '@/lib/dates';
+import { OpenGraphMeta } from '@/lib/seo/OpenGraphMeta';
 
 import { NotFoundContent } from './NotFoundPage';
 
@@ -64,6 +65,11 @@ export function CmsPage() {
         title={data.seo.title?.trim() || data.title}
         description={data.seo.description}
         canonicalPath={`/pages/${data.slug}`}
+      />
+      <OpenGraphMeta
+        title={data.seo.title?.trim() || data.title}
+        description={data.seo.description}
+        path={`/pages/${data.slug}`}
       />
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: data.title }]} />
       <header className="pb-6 pt-2">

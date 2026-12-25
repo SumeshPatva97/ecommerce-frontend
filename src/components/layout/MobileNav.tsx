@@ -11,17 +11,33 @@ type Props = {
   storeName: string;
 };
 
-const link = 'block py-2 text-sm text-ink-900 no-underline hover:text-wine-700';
+// At least 44 px tall: every row is a touch target (PROJECT_CONTEXT §10).
+const link =
+  'flex min-h-11 items-center py-2 text-sm text-ink-900 no-underline hover:text-wine-700';
 
-/** The menu drawer below the desktop breakpoint, as a native modal dialog (focus stays inside). */
+/**
+ * The menu drawer below the desktop breakpoint, as a native modal dialog: the focus stays inside,
+ * Escape closes it, and on closing the focus goes back to what opened it (the menu button).
+ */
 export function MobileNav({ open, onClose, categories, storeName }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const returnFocusTo = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (dialog === null) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      returnFocusTo.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+    }
     if (!open && dialog.open) dialog.close();
+    if (!open && returnFocusTo.current !== null) {
+      // Browsers differ in where the focus lands when a modal dialog closes; say it.
+      const target = returnFocusTo.current;
+      returnFocusTo.current = null;
+      if (target.isConnected) target.focus();
+    }
     // The page behind a modal dialog must not scroll.
     document.body.style.overflow = open ? 'hidden' : '';
     return () => {
@@ -34,6 +50,11 @@ export function MobileNav({ open, onClose, categories, storeName }: Props) {
       ref={ref}
       aria-label="Menu"
       onClose={onClose}
+      onCancel={(event) => {
+        // Escape: closed through the state, like the close button, so both stay in step.
+        event.preventDefault();
+        onClose();
+      }}
       className="m-0 h-full max-h-none w-[min(360px,88vw)] max-w-none overflow-y-auto bg-white p-4 shadow-2 backdrop:bg-ink-900/45"
     >
       <div className="mb-3 flex items-center justify-between border-b border-line-200 pb-3">
