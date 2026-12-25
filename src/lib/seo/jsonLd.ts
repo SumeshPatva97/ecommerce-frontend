@@ -237,3 +237,26 @@ export function productJsonLd(
           })),
   };
 }
+
+/** A question of an FAQ page and its answer, as plain text. */
+export type FaqEntry = { question: string; answer: string };
+
+/**
+ * FAQ page (CUSTOMER_WEBSITE_LAYOUT §19). The questions and answers are the ones the page shows
+ * in its accordions, as plain text; null when the page has none.
+ */
+export function faqPageJsonLd(entries: readonly FaqEntry[]): JsonLdNode | null {
+  const answered = entries.filter(
+    (entry) => text(entry.question) !== undefined && text(entry.answer) !== undefined,
+  );
+  if (answered.length === 0) return null;
+  return {
+    '@context': CONTEXT,
+    '@type': 'FAQPage',
+    mainEntity: answered.map((entry) => ({
+      '@type': 'Question',
+      name: text(entry.question),
+      acceptedAnswer: { '@type': 'Answer', text: text(entry.answer) },
+    })),
+  };
+}

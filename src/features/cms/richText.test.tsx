@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -302,5 +302,95 @@ describe('renderRichText', () => {
       renderRichText('<img src="https://res.cloudinary.com/demo/image/upload/a.jpg" alt="">')
         .isEmpty,
     ).toBe(false);
+  });
+});
+
+describe('renderRichText as an FAQ', () => {
+  const faq = (html: string) => {
+    const result = renderRichText(html, { faq: true });
+    const { container } = render(<MemoryRouter>{result.content}</MemoryRouter>);
+    return { container, ...result };
+  };
+
+  it('turns every h3 with what follows it into a closed accordion item', () => {
+    const { container, questions, headings, isEmpty } = faq(
+      '<p>Answers to what customers ask most.</p>' +
+        '<h2>Orders</h2>' +
+        '<h3>How do I track my order?</h3><p>Open <a href="/account/orders">your orders</a>.</p>' +
+        '<ul><li>Shipped</li><li>Delivered</li></ul>\n' +
+        '<h3>Can I <em>change</em> my address?</h3><p>Before the order ships.</p>' +
+        '<h2>Delivery</h2>' +
+        '<h3>Do you ship abroad?</h3><p>Not yet.</p>',
+    );
+    expect(isEmpty).toBe(false);
+    // The h2 headings stay headings and still make the "On this page" list.
+    expect(headings.map((heading) => heading.text)).toEqual(['Orders', 'Delivery']);
+    expect(container.querySelector('p')).toHaveTextContent('Answers to what customers ask most.');
+
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'How do I track my order?',
+      'Can I change my address?',
+      'Do you ship abroad?',
+    ]);
+    for (const button of buttons) {
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button.closest('h3')).not.toBeNull();
+    }
+    // Questions under one h2 share an accordion; the next h2 starts another.
+    const groups = Array.from(container.querySelectorAll('h2')).map(
+      (h2) => h2.nextElementSibling as HTMLElement,
+    );
+    expect(groups.map((group) => within(group).getAllByRole('button').length)).toEqual([2, 1]);
+
+    // The answer keeps its markup, its safe link and its list.
+    const first = document.getElementById(buttons[0]!.getAttribute('aria-controls') ?? '')!;
+    expect(first).not.toBeVisible();
+    // Closed, so hidden from the accessibility tree too, but there to be opened.
+    expect(within(first).getByRole('link', { name: 'your orders', hidden: true })).toHaveAttribute(
+      'href',
+      '/account/orders',
+    );
+    expect(within(first).getAllByRole('listitem', { hidden: true })).toHaveLength(2);
+
+    expect(questions).toEqual([
+      { question: 'How do I track my order?', answer: 'Open your orders. Shipped Delivered' },
+      { question: 'Can I change my address?', answer: 'Before the order ships.' },
+      { question: 'Do you ship abroad?', answer: 'Not yet.' },
+    ]);
+  });
+
+  it('keeps a question without words or without an answer as a plain heading', () => {
+    const { container, questions } = faq(
+      '<h3>Asked but never answered</h3><h3> </h3><p>Orphan answer</p><h3>Real?</h3><p>Yes.</p>',
+    );
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Real?']);
+    expect(screen.getByRole('heading', { level: 3, name: 'Asked but never answered' })).toBe(
+      container.querySelector('h3'),
+    );
+    expect(container).toHaveTextContent('Orphan answer');
+    expect(questions).toEqual([{ question: 'Real?', answer: 'Yes.' }]);
+  });
+
+  it('builds nothing unsafe from a question or an answer', () => {
+    const { container, questions } = faq(
+      '<h3 onclick="window.hacked = true">Is <a href="javascript:window.hacked = true">this</a> safe?' +
+        '<script>window.hacked = true</script></h3>' +
+        '<p style="position:fixed">Yes<img src="x" onerror="window.hacked = true"></p>',
+    );
+    const button = screen.getByRole('button', { name: 'Is this safe?' });
+    // The question is plain text: no link inside the button.
+    expect(button.querySelector('a')).toBeNull();
+    expect(container.querySelector('script, img, [style], [onclick]')).toBeNull();
+    button.click();
+    expect(window.hacked).toBeUndefined();
+    expect(questions).toEqual([{ question: 'Is this safe?', answer: 'Yes' }]);
+  });
+
+  it('changes nothing for a page that is not an FAQ', () => {
+    const { questions } = show('<h3>Question?</h3><p>Answer.</p>');
+    expect(questions).toEqual([]);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Question?' })).toBeInTheDocument();
   });
 });

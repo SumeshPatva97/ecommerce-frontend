@@ -5,7 +5,7 @@ import { Container } from '@/components/layout/Container';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Seo } from '@/components/ui/Seo';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { CmsContent, useCmsPage } from '@/features/cms';
+import { CmsContent, isFaqPage, useCmsPage } from '@/features/cms';
 import { isNotFound } from '@/lib/apiClient';
 import { formatDate } from '@/lib/dates';
 
@@ -71,7 +71,7 @@ export function CmsPage() {
         {/* A policy says when it last changed; other pages do not need to. */}
         {updated !== '' && <p className="mt-2 text-sm text-ink-600">Last updated: {updated}</p>}
       </header>
-      <CmsContent html={data.bodyHtml} />
+      <CmsContent html={data.bodyHtml} faq={isFaqPage(data)} />
     </Container>
   );
 }

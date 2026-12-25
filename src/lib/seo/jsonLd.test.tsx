@@ -9,6 +9,7 @@ import { simpleProduct, variableProduct } from '../../../tests/msw/fixtures';
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  faqPageJsonLd,
   organizationJsonLd,
   productBreadcrumbSteps,
   productJsonLd,
@@ -361,5 +362,43 @@ describe('productJsonLd', () => {
     expect(node).not.toHaveProperty('offers');
     expect(node).not.toHaveProperty('sku');
     expect(node).not.toHaveProperty('category');
+  });
+});
+
+describe('faqPageJsonLd', () => {
+  it('lists the questions the page shows with their answers as plain text', () => {
+    expect(
+      read(
+        faqPageJsonLd([
+          { question: 'How long does delivery take?', answer: 'Three to six working days.' },
+          { question: '  Can I pay on delivery? ', answer: 'Where the courier offers it.' },
+        ]),
+      ),
+    ).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'How long does delivery take?',
+          acceptedAnswer: { '@type': 'Answer', text: 'Three to six working days.' },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I pay on delivery?',
+          acceptedAnswer: { '@type': 'Answer', text: 'Where the courier offers it.' },
+        },
+      ],
+    });
+  });
+
+  it('leaves out a question without an answer, and is nothing without questions', () => {
+    const node = faqPageJsonLd([
+      { question: 'Asked', answer: ' ' },
+      { question: 'Answered', answer: 'Yes.' },
+    ]);
+    expect((read(node).mainEntity as unknown[]).length).toBe(1);
+    expect(faqPageJsonLd([])).toBeNull();
+    expect(faqPageJsonLd([{ question: ' ', answer: 'Orphan answer' }])).toBeNull();
   });
 });

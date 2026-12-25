@@ -48,6 +48,28 @@ export const aboutUs: CmsPage = {
   updatedAt: '2026-10-01T10:00:00.000Z',
 };
 
+/**
+ * The FAQ as an editor would write it with the API's allow-list: `h2` groups, an `h3` per
+ * question and the answer after it (the convention of `features/cms/richText.ts`).
+ */
+export const faqPage: CmsPage = {
+  slug: 'faq',
+  title: 'Frequently asked questions',
+  pageType: 'FAQ',
+  bodyHtml:
+    '<p>Answers to what our customers ask most.</p>' +
+    '<h2>Orders</h2>' +
+    '<h3>How do I track my order?</h3>' +
+    '<p>Open <a href="/account/orders" rel="noopener noreferrer">your orders</a> and choose ' +
+    '<strong>Track</strong>.</p>' +
+    '<h3>Can I cancel an order?</h3><p>Yes, until it has been shipped.</p>' +
+    '<h2>Delivery</h2>' +
+    '<h3>Do you deliver across India?</h3><ul><li>Most pincodes</li><li>Check yours on a product page</li></ul>' +
+    '<h2>Payments</h2><p>Online payment and cash on delivery.</p>',
+  seo: { title: 'FAQ | Demo Jewels', description: 'Orders, delivery and payments.' },
+  updatedAt: '2026-11-15T10:00:00.000Z',
+};
+
 /** What the API's sanitiser would never store; the storefront must still not act on any of it. */
 export const hostilePage: CmsPage = {
   slug: 'faq',

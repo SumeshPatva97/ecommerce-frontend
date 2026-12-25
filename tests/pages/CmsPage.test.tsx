@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { aboutUs, cmsPages, hostilePage, shippingPolicy } from '../msw/content';
+import { aboutUs, cmsPages, faqPage, hostilePage, shippingPolicy } from '../msw/content';
 import { envelope, errorEnvelope } from '../msw/fixtures';
 import { API, http, HttpResponse, requests, server } from '../msw/server';
 import { renderApp } from '../renderApp';
@@ -209,5 +209,107 @@ describe('CMS page', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Shipping policy' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('FAQ page', () => {
+  const jsonLd = (): unknown[] =>
+    Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(
+      (script) => JSON.parse(script.textContent ?? 'null') as unknown,
+    );
+
+  it('shows each question as a closed accordion item that opens on request', async () => {
+    cmsPages([faqPage]);
+    const { user } = renderApp('/pages/faq');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' }),
+    ).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(within(main).getByText('Answers to what our customers ask most.')).toBeVisible();
+    // The groups stay headings and make the "On this page" list.
+    const contents = within(main).getByRole('navigation', { name: 'On this page' });
+    expect(
+      within(contents)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Orders', 'Delivery', 'Payments']);
+
+    const questions = within(main).getAllByRole('button', { expanded: false });
+    expect(questions.map((question) => question.textContent)).toEqual([
+      'How do I track my order?',
+      'Can I cancel an order?',
+      'Do you deliver across India?',
+    ]);
+    expect(
+      within(main).getByRole('heading', { level: 3, name: 'Can I cancel an order?' }),
+    ).toBeInTheDocument();
+    expect(within(main).getByText('Yes, until it has been shipped.')).not.toBeVisible();
+    // Text after the last question that belongs to a new group is not part of an answer.
+    expect(within(main).getByText('Online payment and cash on delivery.')).toBeVisible();
+
+    await user.click(within(main).getByRole('button', { name: 'How do I track my order?' }));
+    expect(within(main).getByRole('button', { name: 'How do I track my order?' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(within(main).getByRole('link', { name: 'your orders' })).toBeVisible();
+    expect(within(main).getByRole('link', { name: 'your orders' })).toHaveAttribute(
+      'href',
+      '/account/orders',
+    );
+    expect(within(main).getByText('Yes, until it has been shipped.')).not.toBeVisible();
+  });
+
+  it('describes its questions for search engines as an FAQPage', async () => {
+    cmsPages([faqPage]);
+    renderApp('/pages/faq');
+    await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' });
+    expect(jsonLd()).toContainEqual({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'How do I track my order?',
+          acceptedAnswer: { '@type': 'Answer', text: 'Open your orders and choose Track.' },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I cancel an order?',
+          acceptedAnswer: { '@type': 'Answer', text: 'Yes, until it has been shipped.' },
+        },
+        {
+          '@type': 'Question',
+          name: 'Do you deliver across India?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Most pincodes Check yours on a product page',
+          },
+        },
+      ],
+    });
+  });
+
+  it('reads the page with the slug "faq" as an FAQ while its type is still the default', async () => {
+    cmsPages([{ ...faqPage, pageType: 'GENERIC' }]);
+    renderApp('/pages/faq');
+    expect(
+      await screen.findByRole('button', { name: 'Can I cancel an order?', expanded: false }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps questions as plain headings on any other page', async () => {
+    cmsPages([{ ...faqPage, slug: 'about-us', pageType: 'GENERIC' }]);
+    renderApp('/pages/about-us');
+    const main = await screen.findByRole('main');
+    expect(
+      await within(main).findByRole('heading', { level: 3, name: 'Can I cancel an order?' }),
+    ).toBeInTheDocument();
+    expect(within(main).queryByRole('button', { name: 'Can I cancel an order?' })).toBeNull();
+    expect(within(main).getByText('Yes, until it has been shipped.')).toBeVisible();
+    expect(jsonLd().some((node) => (node as { '@type'?: string })['@type'] === 'FAQPage')).toBe(
+      false,
+    );
   });
 });

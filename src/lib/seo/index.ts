@@ -1,6 +1,7 @@
 export {
   absoluteUrl,
   breadcrumbJsonLd,
+  faqPageJsonLd,
   organizationJsonLd,
   productBreadcrumbSteps,
   productJsonLd,
@@ -8,6 +9,7 @@ export {
   serializeJsonLd,
   webSiteJsonLd,
   type BreadcrumbStep,
+  type FaqEntry,
   type JsonLdNode,
   type JsonLdValue,
   type ProductJsonLdOptions,

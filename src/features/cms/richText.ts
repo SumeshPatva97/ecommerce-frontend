@@ -1,6 +1,8 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { Accordion, AccordionItem } from '@/components/ui/Accordion';
+
 /**
  * CMS rich text → React elements.
  *
@@ -12,11 +14,24 @@ import { Link } from 'react-router';
  */
 
 export type RichTextHeading = { id: string; text: string };
+/** One question of an FAQ page with its answer, both as plain text (for `FAQPage` JSON-LD). */
+export type RichTextQuestion = { question: string; answer: string };
 export type RichText = {
   content: ReactNode;
   /** The `h2` headings, for an "On this page" list. */
   headings: RichTextHeading[];
+  /** The questions that became accordion items; empty unless the text was read as an FAQ. */
+  questions: RichTextQuestion[];
   isEmpty: boolean;
+};
+export type RichTextOptions = {
+  /**
+   * Read the text as an FAQ (CUSTOMER_WEBSITE_LAYOUT §19: "FAQ uses accordions"). The API's
+   * allow-list has no tag for a question, so the convention is: every `h3` at the top level is a
+   * question, and what follows it up to the next `h2` or `h3` is its answer. `h2` headings stay
+   * as they are and can group the questions ("Orders", "Delivery").
+   */
+  faq?: boolean;
 };
 
 const ELEMENT_NODE = 1;
@@ -108,15 +123,37 @@ function imageSource(raw: string | null): string | null {
   }
 }
 
-/** The words inside a node, without those of the removed tags (a script's code is not text). */
-function textOf(node: Node): string {
+/** Elements whose words are kept apart from the next ones when a node is read as plain text. */
+const BLOCKS: ReadonlySet<string> = new Set([
+  'p',
+  'h2',
+  'h3',
+  'h4',
+  'li',
+  'blockquote',
+  'tr',
+  'th',
+  'td',
+  'br',
+]);
+
+/**
+ * The words inside a node, without those of the removed tags (a script's code is not text). With
+ * `blocks`, a paragraph, list item or cell is followed by a space, so "<li>A</li><li>B</li>"
+ * reads "A B" and not "AB".
+ */
+function textOf(node: Node, blocks = false): string {
   let text = '';
-  // An explicit stack instead of recursion: the nesting can be as deep as the parser allows.
-  const stack: Node[] = [node];
+  // An explicit stack instead of recursion: the nesting can be as deep as the parser allows. A
+  // string on the stack is a separator, written once the element's children are done.
+  const stack: (Node | string)[] = [node];
   for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
-    if (current.nodeType === TEXT_NODE) {
+    if (typeof current === 'string') {
+      text += current;
+    } else if (current.nodeType === TEXT_NODE) {
       text += current.textContent ?? '';
     } else if (current.nodeType === ELEMENT_NODE && !REMOVED.has(current.nodeName.toLowerCase())) {
+      if (blocks && BLOCKS.has(current.nodeName.toLowerCase())) stack.push(' ');
       const children = current.childNodes;
       for (let index = children.length - 1; index >= 0; index -= 1) {
         const child = children[index];
@@ -227,17 +264,108 @@ function convert(node: Node, context: Context, depth: number, key: number): Reac
   return createElement(tag, classes === '' ? { key } : { key, className: classes }, children);
 }
 
-export function renderRichText(html: string): RichText {
+const isElement = (node: Node, tag: string): boolean =>
+  node.nodeType === ELEMENT_NODE && node.nodeName.toLowerCase() === tag;
+
+const plainText = (nodes: readonly Node[]): string =>
+  nodes
+    .map((node) => textOf(node, true))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * The top level of an FAQ page: each `h3` with the nodes after it becomes an accordion item, and
+ * items that follow one another share one accordion. A question without words, or without an
+ * answer, stays a plain heading; everything outside the questions is rendered as usual.
+ */
+function convertFaq(body: Node, context: Context, questions: RichTextQuestion[]): ReactNode[] {
+  const output: ReactNode[] = [];
+  let run: ReactNode[] = [];
+  let open: { heading: Element; key: number; answer: { node: Node; key: number }[] } | null = null;
+
+  const endRun = (): void => {
+    if (run.length === 0) return;
+    output.push(
+      createElement(Accordion, { key: `faq-${output.length}`, className: 'mb-6', children: run }),
+    );
+    run = [];
+  };
+  const plain = (node: Node, key: number): void => {
+    const converted = convert(node, context, 0, key);
+    if (converted === null) return;
+    // Whitespace between two questions does not split their accordion.
+    if (node.nodeType === TEXT_NODE && (node.textContent ?? '').trim() === '') {
+      if (run.length === 0) output.push(converted);
+      return;
+    }
+    endRun();
+    output.push(converted);
+  };
+  const close = (): void => {
+    if (open === null) return;
+    const { heading, key, answer } = open;
+    open = null;
+    const question = plainText([heading]);
+    const hadContent = context.hasContent;
+    context.hasContent = false;
+    const answerContent = answer.flatMap(({ node, key: childKey }) => {
+      const converted = convert(node, context, 0, childKey);
+      return converted === null ? [] : [converted];
+    });
+    const answered = context.hasContent;
+    context.hasContent = hadContent || answered;
+    if (question === '' || !answered) {
+      plain(heading, key);
+      if (answerContent.length > 0) {
+        output.push(createElement(Fragment, { key: `a-${key}` }, answerContent));
+      }
+      return;
+    }
+    context.hasContent = true;
+    questions.push({ question, answer: plainText(answer.map(({ node }) => node)) });
+    run.push(
+      createElement(AccordionItem, { key, title: question, level: 3, children: answerContent }),
+    );
+  };
+
+  body.childNodes.forEach((child, key) => {
+    if (isElement(child, 'h3')) {
+      close();
+      open = { heading: child as Element, key, answer: [] };
+    } else if (isElement(child, 'h2')) {
+      close();
+      plain(child, key);
+    } else if (open !== null) {
+      open.answer.push({ node: child, key });
+    } else {
+      plain(child, key);
+    }
+  });
+  close();
+  endRun();
+  return output;
+}
+
+export function renderRichText(html: string, options: RichTextOptions = {}): RichText {
   // The doctype makes the parser follow the standard rules (a table ends an open paragraph).
   // A document made by DOMParser has no window: its scripts never run and its images never load.
   const parsed = new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html');
   const context: Context = { headings: [], ids: new Set(), hasContent: false };
+  const questions: RichTextQuestion[] = [];
   // `body` is a frameset when the text starts with one; then there is nothing to show.
-  const children =
-    parsed.body.nodeName.toLowerCase() === 'body' ? convertChildren(parsed.body, context, 0) : [];
+  const isBody = parsed.body.nodeName.toLowerCase() === 'body';
+  let children: ReactNode[] = [];
+  if (isBody) {
+    children =
+      options.faq === true
+        ? convertFaq(parsed.body, context, questions)
+        : convertChildren(parsed.body, context, 0);
+  }
   return {
     content: createElement(Fragment, null, children),
     headings: context.headings,
+    questions,
     isEmpty: !context.hasContent,
   };
 }

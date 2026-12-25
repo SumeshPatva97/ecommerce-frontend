@@ -37,3 +37,10 @@ export type CmsPage = {
   seo: { title: string | null; description: string | null };
   updatedAt: string;
 };
+
+/**
+ * Whether a page is the FAQ: the page type `FAQ`, or the slug `faq` the layout expects
+ * (CUSTOMER_WEBSITE_LAYOUT §19) while its type is still the default `GENERIC`.
+ */
+export const isFaqPage = (page: Pick<CmsPage, 'slug' | 'pageType'>): boolean =>
+  page.pageType === 'FAQ' || page.slug === 'faq';

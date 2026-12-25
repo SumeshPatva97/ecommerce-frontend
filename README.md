@@ -20,8 +20,10 @@ Phase 5 was started on 2026-12-23 and is in progress; no milestone has been acce
 | Product reviews: read, write (from the product or a delivered order)  | `/p/:productSlug`, `/account/reviews`        |
 | Recently viewed (guest in the browser, signed-in on the account)      | home and product pages                       |
 | Compare up to 4 pieces of one category                                | `/compare`                                   |
+| Compare tray at the bottom of the window while the list has pieces    | every page except `/compare` and checkout    |
 | Brand pages                                                           | `/brands/:slug`                              |
 | Content pages (policies, about, FAQ, contact) from the CMS            | `/pages/:slug`                               |
+| FAQ questions as accordions, with `FAQPage` JSON-LD                   | `/pages/faq`                                 |
 | Sign in, register, forgot and reset password, verify email            | `/login`, `/register`, `/forgot-password`, … |
 | Account: overview, profile and password, addresses, devices, messages | `/account`, `/account/*`                     |
 | Cart (guest and signed-in), coupon                                    | `/cart`                                      |
@@ -39,12 +41,32 @@ from cart to confirmation where the API offers it (it is switched off in the set
 default). The gateway has one place in the code: `src/features/checkout/gateway.ts`.
 
 Structured data for search engines (JSON-LD) is on the home page (organisation, website) and the
-product page (product, breadcrumb). CMS text is rebuilt from an allow-list of tags in
+product page (product, breadcrumb), and the FAQ page (`FAQPage`). CMS text is rebuilt from an allow-list of tags in
 `src/features/cms/richText.ts`; nothing from the API is inserted as raw HTML.
 
-Not built yet: returns, size guide, newsletter, WhatsApp button, FAQ accordions, the compare tray,
-recent and trending searches, a sitemap and pre-rendering for search engines (the last two wait
-for the hosting decisions OQ-70 and OQ-104).
+Not built yet: returns, size guide, newsletter, WhatsApp button, recent and trending searches, a
+sitemap and pre-rendering for search engines (the last two wait for the hosting decisions OQ-70
+and OQ-104).
+
+**FAQ accordions.** The API's rich-text allow-list has no tag for a question, so the FAQ page
+follows a writing convention: in the admin panel, write each question as a level-3 heading (`h3`)
+and its answer below it; level-2 headings (`h2`) can group the questions and still make the "On
+this page" list. Every `h3` with what follows it, up to the next `h2` or `h3`, becomes a closed
+accordion item (a heading holding a button with `aria-expanded`, `src/components/ui/Accordion.tsx`),
+and the questions with their answers as plain text are given to search engines as `FAQPage`
+JSON-LD. A page is read this way when its type is `FAQ` or its slug is `faq`; a question without
+an answer stays a plain heading. Nothing is inserted as HTML: the same allow-list rebuild as every
+CMS page (`src/features/cms/richText.ts`). The product page's details, care and legal sections
+were already collapsible and are unchanged.
+
+**Compare tray.** While the compare list has pieces, a bar sticks to the bottom of the window on
+every page except `/compare` and checkout, and comes to rest above the footer at the end of the
+page: "Compare (n of 4)", a thumbnail and the name of each piece (from the catalogue, through the
+same cache as the product and compare pages; the list itself still holds slugs only), a button to
+take each one off, "Clear all", and "Compare now" from two pieces on ("View list" with one). On a
+phone the pieces scroll sideways inside the tray, never the page (checked at 390 px in headless
+Chrome on 2026-12-25). After a piece is taken off, the focus goes to the tray's heading; when the
+tray goes away, to the page.
 
 Checked so far: type check, lint, unit and page tests against a mocked API, a production build,
 and on 2026-12-23 two local runs in headless Chrome against the running API with the demo
