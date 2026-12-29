@@ -48,9 +48,10 @@ export function TrackingPanel({ orderNumber }: { orderNumber: string }) {
             <ol className="mt-3 space-y-2">
               {[...shipment.events].reverse().map((event) => (
                 <li key={`${event.at}-${event.status}`} className="text-sm">
-                  <span className="text-ink-900">
-                    {event.description ?? statusLabel(event.status)}
-                  </span>
+                  <span className="text-ink-900">{statusLabel(event.status)}</span>
+                  {event.description && (
+                    <span className="block text-ink-600">{event.description}</span>
+                  )}
                   <span className="block text-xs text-ink-600">
                     {formatDateTime(event.at)}
                     {event.location && ` · ${event.location}`}

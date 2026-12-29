@@ -229,7 +229,8 @@ export function ProductLightbox({
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = overflow;
-      if (dialog.open) dialog.close();
+      // No `dialog.close()` here: leaving the page takes the dialog away anyway, and the browser's
+      // late "close" event would shut the view again when StrictMode runs this effect twice.
       returnTo?.focus();
     };
   }, [returnFocusRef]);

@@ -20,6 +20,7 @@ import {
   TrackingPanel,
   useOrder,
   useOrders,
+  historyInOrder,
 } from '@/features/orders';
 import { writeReviewPath } from '@/features/reviews';
 import { isNotFound } from '@/lib/apiClient';
@@ -198,7 +199,7 @@ export function OrderDetailPage() {
                 Order history
               </h2>
               <ol className="space-y-2">
-                {data.statusHistory.map((entry) => (
+                {historyInOrder(data.statusHistory).map((entry) => (
                   <li key={`${entry.at}-${entry.status}`} className="text-sm">
                     <span className="font-medium text-ink-900">{statusLabel(entry.status)}</span>
                     <span className="text-ink-600"> · {formatDateTime(entry.at)}</span>

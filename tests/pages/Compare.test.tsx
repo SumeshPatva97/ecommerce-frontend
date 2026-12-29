@@ -58,6 +58,8 @@ describe('compare page', () => {
       await screen.findByRole('heading', { level: 1, name: 'Compare (2 of 4)' }),
     ).toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Product comparison' });
+    // The two products are separate requests: wait for both, in whatever order they arrive.
+    await within(table).findByRole('link', { name: 'Kundan Pearl Jhumkas' });
     await within(table).findByRole('link', { name: 'Classic Pearl Studs' });
 
     const columns = within(table).getAllByRole('columnheader');

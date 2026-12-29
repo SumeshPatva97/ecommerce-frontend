@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { ProductImage } from '../types';
@@ -117,6 +118,21 @@ describe('ProductGallery', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener(2)).toHaveFocus();
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('stays open under StrictMode, which runs its effect twice (found in a real browser)', async () => {
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <ProductGallery images={three} productName="Meenakari Ring" />
+      </StrictMode>,
+    );
+    await user.click(opener(1));
+    expect(screen.getByRole('dialog')).toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Close zoom view' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener(1)).toHaveFocus();
   });
 
   it('closes with its close button and keeps the image reached inside it', async () => {

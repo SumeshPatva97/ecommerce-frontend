@@ -61,7 +61,8 @@ MEGA_MENU and CART banners are not placed yet.
 has the focus; a finger swipes between them (a mostly vertical move still scrolls the page). The
 large image opens a zoom view (a modal dialog: Escape or Close returns the focus): click or
 Enter zooms 2.5× on that point, the mouse moves the zoomed image, a finger drags it and two fingers
-pinch between 1× and 4×. Checked in jsdom tests only; phone gestures need a manual check.
+pinch between 1× and 4×. Checked in headless Chrome on
+2026-12-29 with real touch events; not yet on a physical phone.
 
 **Sharing tags and accessibility (2026-12-25).** Home, category, collection, brand, product and CMS
 pages carry Open Graph and Twitter tags (`src/lib/seo/openGraph.ts`): `og:type` is `product` on
@@ -97,7 +98,7 @@ phone the pieces scroll sideways inside the tray, never the page (checked at 390
 Chrome on 2026-12-25). After a piece is taken off, the focus goes to the tray's heading; when the
 tray goes away, to the page.
 
-Checked so far (the 2026-12-25 additions above: tests and a build only): type check, lint, unit and page tests against a mocked API, a production build,
+Checked so far: type check, lint, unit and page tests against a mocked API, a production build,
 and on 2026-12-23 two local runs in headless Chrome against the running API with the demo
 catalogue — the catalogue screens (filters, sort, price range, search, pincode check, product
 page, 404 pages, phone layout at 390 px) and the guest cart (add, change quantity, reload,
@@ -122,9 +123,18 @@ With cash on delivery switched on in the development settings (setting and demo 
 method, 2026-12-24), a sixth run placed a cash-on-delivery order, saw the confirmation page,
 cancelled it from the order page and saw it listed as cancelled.
 
-**Not checked against the real API:** a published CMS page (the demo data has none), writing a
-review that is accepted (it needs a delivered order, which only staff can mark), real product
-images, more than one page of products, a product with variants, other browsers, accessibility
+A seventh run on 2026-12-29 (headless Chrome, production build, 19 of 19 checks) covered the home
+page without blocks and from CMS blocks in the admin's order, banners of the home and category
+pages, a published FAQ page, sharing tags across in-app navigation, the category menu by keyboard,
+the gallery and zoom view with keyboard, mouse and touch, the password reset, and a delivered
+two-parcel order: tracking, history and the invoice PDF. A review written from that order, hidden
+until approved and then shown on the product page, was checked on the development server the same
+day. The product images were placeholders put in by the check, as the demo data has none. The run
+found and fixed: the zoom view closed itself at once on the development server (StrictMode); order
+steps recorded at the same moment could show "Delivered" before "Out for delivery"; and tracking
+updates did not name their status.
+
+**Not checked against the real API:** real product images, more than one page of products, a product with variants, other browsers, accessibility
 and performance measurements.
 
 ## Run it

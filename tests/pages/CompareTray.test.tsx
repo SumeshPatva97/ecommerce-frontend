@@ -60,6 +60,8 @@ describe('compare tray', () => {
     // Outside the page's main region: it belongs to the frame, not to the listing.
     expect(within(screen.getByRole('main')).queryByRole('region', { name: /^Compare/ })).toBeNull();
     const list = within(region).getByRole('list', { name: 'Pieces in your compare list' });
+    // The two products are separate requests: wait for both, in whatever order they arrive.
+    await within(list).findByRole('link', { name: 'Kundan Pearl Jhumkas' });
     await within(list).findByRole('link', { name: 'Classic Pearl Studs' });
     expect(within(list).getByRole('link', { name: 'Kundan Pearl Jhumkas' })).toHaveAttribute(
       'href',
