@@ -186,6 +186,46 @@ describe('checkout steps', () => {
     expect(screen.getByText('Not offered at the moment.')).toBeInTheDocument();
   });
 
+  it('hides online payment when the store does not take it and goes on with cash on delivery', async () => {
+    ready();
+    checkout({
+      summary: summaryOf({
+        paymentMethods: [
+          { method: 'ONLINE', available: false, reason: 'ONLINE_DISABLED' },
+          { method: 'COD', available: true, maxAmount: '5000.00' },
+        ],
+      }),
+    });
+    // "Pay online" was chosen before it was switched off: the review sends the customer back.
+    chosen('ONLINE');
+    const { user, location } = renderApp('/checkout/review');
+    await waitFor(() => expect(location()).toBe('/checkout/payment'));
+    expect(await screen.findByRole('radio', { name: /Cash on delivery/ })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: /Pay online/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Review your order' }));
+    await waitFor(() => expect(location()).toBe('/checkout/review'));
+    expect(await screen.findByRole('button', { name: /Place order/ })).toBeEnabled();
+    expect(checkoutDraft.get().paymentMethod).toBe('COD');
+  });
+
+  it('names the limit for cash on delivery and the ways out when nothing else is open', async () => {
+    ready();
+    checkout({
+      summary: summaryOf({
+        paymentMethods: [
+          { method: 'ONLINE', available: false, reason: 'ONLINE_DISABLED' },
+          { method: 'COD', available: false, reason: 'COD_LIMIT_EXCEEDED', maxAmount: '2000.00' },
+        ],
+      }),
+    });
+    chosen();
+    renderApp('/checkout/payment');
+    expect(await screen.findByText('Only for orders up to ₹2,000.')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'change your cart' })).toHaveAttribute('href', '/cart');
+    expect(screen.getByRole('button', { name: 'Review your order' })).toBeDisabled();
+  });
+
   it('forgets the later choices when an earlier one changes', () => {
     chosen();
     checkoutDraft.choose({ addressId: ADDRESS_2 });

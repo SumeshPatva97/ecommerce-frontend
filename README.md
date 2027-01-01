@@ -41,6 +41,10 @@ plainly that online payment is not connected and that nothing was charged. Cash 
 from cart to confirmation where the API offers it (it is switched off in the settings by
 default). The gateway has one place in the code: `src/features/checkout/gateway.ts`.
 
+When the API says that the store takes no online payment, "Pay online" is not shown and an order
+can only be placed with cash on delivery. If cash on delivery is refused too (pincode, delivery
+option, or an order above the limit), the payment step gives the reason and the ways out.
+
 Structured data for search engines (JSON-LD) is on the home page (organisation, website) and the
 product page (product, breadcrumb), and the FAQ page (`FAQPage`). CMS text is rebuilt from an allow-list of tags in
 `src/features/cms/richText.ts`; nothing from the API is inserted as raw HTML.

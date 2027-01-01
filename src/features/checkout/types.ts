@@ -73,7 +73,13 @@ export type CheckoutSummary = {
     grandTotal: Money;
     youSave: Money;
   };
-  paymentMethods: { method: PaymentMethod; available: boolean; reason?: string }[];
+  paymentMethods: {
+    method: PaymentMethod;
+    available: boolean;
+    reason?: string;
+    /** Largest order total for this method, when it has one. */
+    maxAmount?: Money;
+  }[];
   issues: { code: string }[];
 };
 

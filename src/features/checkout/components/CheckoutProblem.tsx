@@ -35,7 +35,7 @@ export function CheckoutProblem({ error }: { error: unknown }) {
         Choose another address
       </Link>
     );
-  } else if (has('COD_NOT_AVAILABLE')) {
+  } else if (has('COD_NOT_AVAILABLE', 'ONLINE_NOT_AVAILABLE')) {
     way = (
       <Link to="/checkout/payment" className={linkClass}>
         Choose another way to pay

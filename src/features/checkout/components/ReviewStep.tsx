@@ -97,6 +97,10 @@ export function ReviewStep() {
   if (summary.isError) return <CheckoutProblem error={summary.error} />;
 
   const quote = summary.data;
+  // The way to pay chosen earlier may have been closed since (e.g. online payment switched off).
+  if (quote.paymentMethods.some((o) => o.method === request.paymentMethod && !o.available)) {
+    return <Navigate to="/checkout/payment" replace />;
+  }
   const unanswered = place.isError && (!isApiError(place.error) || place.error.status === 0);
   const priceChanged = isApiError(place.error) && place.error.code === 'PRICE_CHANGED';
 

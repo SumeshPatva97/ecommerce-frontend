@@ -142,9 +142,10 @@ describe('compare tray', () => {
     remember(JHUMKAS, STUDS);
     const { user, location } = renderApp('/c/earrings');
     await user.click(within(await tray(2)).getByRole('link', { name: 'Compare now' }));
-    expect(location()).toBe('/compare');
+    // The compare page is a lazy route: under a full parallel run it can take over a second,
+    // and the address changes only once the page has loaded.
+    await waitFor(() => expect(location()).toBe('/compare'), { timeout: 5000 });
     expect(
-      // The compare page is a lazy route: under a full parallel run it can take over a second.
       await screen.findByRole('heading', { level: 1, name: 'Compare (2 of 4)' }, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(queryTray()).not.toBeInTheDocument();
